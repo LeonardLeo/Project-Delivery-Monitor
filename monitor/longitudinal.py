@@ -2,6 +2,8 @@
 import argparse
 import hashlib
 import json
+import re
+import unicodedata
 from collections import Counter,defaultdict
 from contextlib import closing
 from decimal import Decimal
@@ -12,6 +14,12 @@ from .delivery import analysis
 def canonical(value):
     return json.dumps(value,sort_keys=True,ensure_ascii=False,separators=(',',':'))
 
+def normalize_name(name):
+    # Only known decorative leading glyphs and whitespace; no token deletion,
+    # stemming, punctuation removal, or inferred equivalence.
+    name=unicodedata.normalize('NFC',name).casefold()
+    return ' '.join(name.lstrip(' \u25ba\u25b6\u25cf\u2022\uf06c\uf079\u25a0').split())
+
 def identity(group,kind):
     if kind=='loans':return ('loan',group['key'])
     evidence=group['evidence']
@@ -19,8 +27,7 @@ def identity(group,kind):
     # Do not resolve disagreement in published identifier.
     if len(codes)>1:return None
     section,name,unit=group['key']
-    if codes:return ('indicator-code',next(iter(codes)),section,unit)
-    return ('indicator-name',section,name,unit)
+    return ('indicator-name',section,normalize_name(name),unit)
 
 def numeric_equal(x,y):
     if x is None or y is None:return x is y
@@ -73,6 +80,10 @@ def changes(a,b,kind):
         if old[key]!=new[key]:fields.append({'field':key,'earlier':old[key],'later':new[key],'delta':None})
     flags=[]
     if kind=='indicators':
+        if old['baseline'] is not None and new['baseline'] is not None and not numeric_equal(old['baseline'],new['baseline']):
+            flags.append('reported baseline changed')
+        if old['current_date'] and old['current_date']==new['previous_date'] and old['current'] is not None and new['previous'] is not None and not numeric_equal(old['current'],new['previous']):
+            flags.append('previous value differs from earlier current value')
         if old['current_date'] and old['current_date']==new['current_date'] and not numeric_equal(old['current'],new['current']):
             flags.append('same observation date, revised value')
         if old['current_date'] and new['current_date'] and old['current_date']>new['current_date']:
@@ -105,6 +116,11 @@ def build(project,cutoff):
                         'earlier_date':first,'later_date':second,'status':status,'fields':fields,'flags':flags,
                         'earlier':x,'later':y}
                 # Stable review key binds exact evidence and extracted values, not the viewing cutoff.
+                if kind=='indicators' and x and y and x['status']==y['status']=='resolved':
+                    old,new=x['value'],y['value']
+                    same_date=bool(old['current_date'] and old['current_date']==new['previous_date'])
+                    continuity='confirmed' if same_date and old['current'] is not None and new['previous'] is not None and numeric_equal(old['current'],new['previous']) else 'value differs' if same_date and old['current'] is not None and new['previous'] is not None else 'not established'
+                    record['continuity']=continuity
                 record['review_id']=hashlib.sha256(canonical(record).encode()).hexdigest()
                 record['priority']='coverage' if status=='not comparable' else 'investigate' if flags or status=='unresolved' else 'review'
                 output.append(record)
@@ -116,7 +132,8 @@ def run(db,cutoff):
     return {'cutoff':cutoff,'records':rows,'counts':dict(Counter(r['status'] for r in rows)),
             'priorities':dict(Counter(r['priority'] for r in rows)),
             'flags':dict(Counter(f for r in rows for f in r['flags'])),
-            'method':'Adjacent eligible report dates, same-date consensus, exact source indicator ID or exact section/name/unit. No fuzzy name equivalence or removal claims. Unchanged unflagged rows omitted. Review priorities are rules, not probabilities.'}
+            'continuity':dict(Counter(r.get('continuity','not applicable') for r in rows)),
+            'method':'Adjacent eligible report dates, same-date consensus, exact normalised section/name/unit within project; published codes retained as provenance. No fuzzy name equivalence or removal claims. Unchanged unflagged rows omitted. Review priorities are rules, not probabilities.'}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)

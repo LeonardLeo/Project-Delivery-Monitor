@@ -8,9 +8,9 @@ def report(id,day,value,*,public=None,target='60',name='Indicator',unit='Percent
             'indicators':[{'key':('PDO',name.casefold(),unit),'status':'resolved','value':v,
                            'evidence':[{'name':name,'source_indicator_id':code,'page':1,'quote':'source','quality_flags':[]}]}]}
 class LongitudinalTests(unittest.TestCase):
-    def test_same_observation_date_revision_and_renamed_code(self):
+    def test_same_observation_date_revision_and_changed_publication_code(self):
         a=report('a','2025-02-01','20')
-        b=report('b','2025-03-01','22',name='Renamed indicator',target='70')
+        b=report('b','2025-03-01','22',code='IN2',target='70')
         rows=build({'id':'P1','reports':[a,b]},'2025-03-01')
         self.assertEqual(len(rows),1);r=rows[0]
         self.assertEqual(r['priority'],'investigate')
@@ -38,3 +38,17 @@ class LongitudinalTests(unittest.TestCase):
         a=report('a','2025-02-01','20')
         b=report('b','2025-02-01','20');b['indicators']=[]
         self.assertEqual(next(iter(date_state([a,b],'indicators').values()))['status'],'unresolved')
+
+    def test_name_change_not_automatically_matched_even_with_same_code(self):
+        a=report('a','2025-02-01','20')
+        b=report('b','2025-03-01','22',name='Different indicator')
+        rows=build({'id':'P1','reports':[a,b]},'2025-03-01')
+        self.assertTrue(all(r['status']=='not comparable' for r in rows))
+    def test_decorative_bullet_and_continuity(self):
+        a=report('a','2025-02-01','20',name='\uf079Indicator',code='IN1')
+        b=report('b','2025-03-01','22',code='IN2')
+        b['indicators'][0]['value'].update(previous='20.00',previous_date='2025-01-01')
+        rows=build({'id':'P1','reports':[a,b]},'2025-03-01')
+        self.assertEqual(len(rows),1)
+        self.assertEqual(rows[0]['continuity'],'confirmed')
+        self.assertEqual(rows[0]['earlier']['sources'][0]['evidence'][0]['source_indicator_id'],'IN1')
