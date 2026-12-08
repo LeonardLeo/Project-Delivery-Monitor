@@ -36,6 +36,9 @@ def main():
                     assert data['project']=='P171767' and data['later']['id']=='D40036776'
                     assert sum(r['status']=='changed' for r in data['rows'])==3
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    page.evaluate('window.scrollTo(0,0)')
+                    if width>=1100:
+                        assert page.locator('header').evaluate('(n)=>n.getBoundingClientRect().top')==0
                     page.screenshot(path=out/f'{label}.png',full_page=True)
                     for path in ('/delivery','/review','/narrative','/search'):
                         page.goto(url+path)

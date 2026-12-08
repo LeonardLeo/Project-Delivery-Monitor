@@ -106,3 +106,52 @@ a,.quote a,.inspector a,.sources a,.result a,.result summary,footer a{color:#8a3
 .detail-viz .bar-row .bar-value{font-size:12px}
 .detail-viz .bar-row .bar-label{font-size:12px}
 @media(max-width:650px){.detail-viz{padding:10px}.detail-viz .bar-row{grid-template-columns:76px minmax(0,1fr) 74px;gap:6px}.detail-viz .bar-row .bar-value{font-size:10px}.detail-viz h3{font-size:18px}}
+
+/* Continuous rail surface: the navigation starts at the document top even
+   in full-page captures, rather than following the current scroll offset. */
+@media(min-width:1100px){
+ body{background:linear-gradient(90deg,var(--rail) 0 216px,var(--paper) 216px)}
+ .research-header{position:relative;top:auto;height:auto;min-height:100vh;align-self:stretch}
+ .research-header .rail-foot{position:static;margin-top:38px}
+}
+.portfolio-actions{display:flex;align-items:center;gap:7px;flex-wrap:wrap;justify-content:flex-end}
+.portfolio-panel:has(#portfolio-content[hidden]){padding-top:12px;padding-bottom:8px}
+.portfolio-panel:has(#portfolio-content[hidden]) .heading{margin:0}
+.portfolio-panel:has(#portfolio-content[hidden]) #portfolio-status{padding:3px 0}
+.research-view-delivery .detailgrid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:10px 16px}
+.research-view-delivery .detailgrid>div{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:12px}
+.research-view-delivery .detailgrid .info{padding:0}
+.research-view-delivery .detail-viz{padding:12px 16px}
+.research-view-delivery .detail-viz .bar-row{padding:4px 0}
+.research-view-delivery .detail-viz .bar-track{height:15px}
+.bar-fill.zero{min-width:0;width:0!important}
+.research-view-delivery .detail-viz h3{margin-bottom:2px}
+.research-view-delivery .detail-viz .chart-caption{margin:4px 0}
+.research-view-delivery .detail-viz select{margin:5px 0 8px}
+.research-view-delivery .scroll{max-height:335px}
+.research-view-delivery .inspector pre{max-height:100px}
+.research-view-workspace .sidebar h2{margin-bottom:10px}
+.research-view-workspace .context{border-color:var(--line)}
+.research-view-workspace .table tr:has(.changed){background:#fdf8ef}
+.research-view-workspace #summary{margin:10px 0}
+.research-view-workspace .brief-path{font-size:13px}
+.research-view-review .record .priority{font-size:10px;letter-spacing:.5px}
+.research-view-review .inspector #label{font:400 22px/1.3 var(--display);margin:12px 0}
+.research-view-review .inspector #flags{background:#f7eee0;padding:8px;border-left:2px solid var(--accent)}
+.research-view-review .inspector #flags:empty{display:none}
+.research-view-narrative .diff h3{font:400 19px var(--display)}
+.research-view-narrative .diff{gap:14px}
+.research-view-narrative .diff p{padding:14px}
+.research-view-narrative .edit-label{color:var(--accent)}
+@media(max-width:650px){
+ .research-view-delivery .detailgrid{grid-template-columns:1fr;gap:6px}
+ .research-view-delivery .detailgrid>div{display:block}
+ .portfolio-actions{gap:4px}
+ .portfolio-actions button{font-size:10px;padding:5px 6px}
+ .research-view-delivery .portfolio-panel .heading h2{font-size:19px}
+ .research-view-delivery .scroll{max-height:290px}
+ .research-view-delivery .detail-viz{padding:10px}
+ .research-view-delivery .detail-viz .bar-row{padding:3px 0}
+ .research-view-review .inspector #label{font-size:19px}
+ .research-view-narrative .diff p{padding:10px}
+}
