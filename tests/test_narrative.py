@@ -29,3 +29,12 @@ class NarrativeTests(unittest.TestCase):
         self.assertEqual(extract([start,'','Results'])['status'],'unsupported')
         self.assertEqual(extract([start,'6. UNKNOWN SECTION\nResults'])['status'],'unsupported')
         self.assertEqual(extract([start,'Continuation one.','Continuation two.','Results'])['status'],'unsupported')
+
+    def test_known_running_title_and_footer(self):
+        a=extract(['Implementation Status and Key Decisions\nThe project has completed the initial procurement exercise.','Nigeria: Improved Child Survival Program (P123456)\nFor Official Use Only\n12/21/2023 Page 2 of 10\nThe next phase is underway.\nResults'],'P123456','Nigeria Improved Child Survival Program')
+        self.assertEqual(a['status'],'resolved')
+        text=a['sections'][0]['text']
+        self.assertNotIn('P123456',text)
+        self.assertNotIn('For Official Use Only',text)
+        self.assertNotIn('Page 2',text)
+        self.assertIn('The next phase is underway.',text)

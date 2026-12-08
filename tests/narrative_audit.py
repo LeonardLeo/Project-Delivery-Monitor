@@ -1,5 +1,5 @@
 """Verify source segments and one visually inspected report boundary."""
-import json
+import json,re
 from pathlib import Path
 from monitor.core import connect
 def main():
@@ -19,6 +19,7 @@ def main():
                         assert all(line in original for line in f['lines'])
                         fragments+=1
                     multi+=section['boundary_page']>section['page']
+                    assert not any(re.fullmatch(r'(?:\d{1,2}/\d{1,2}/\d{4}\s+)?Page\s+\d+\s+of\s+\d+',line,re.I) or line.casefold()=='for official use only' for line in section['lines'])
                     checks+=1
         ref=next(r for p in data['projects'] for r in p['reports'] if r['id']=='D40036776')
         assert ref['sha256']=='3f8062087a333dbba02cf0f14bcfe50b92db141d413456a7014b89f721257626'

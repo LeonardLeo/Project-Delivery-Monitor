@@ -11,7 +11,18 @@ STOP=re.compile(r'^(?:4\.[2-9]\s+|5\.\s+|Risks\s*$|Systematic Operations Risk.Ra
 HEADER=re.compile(r'^(?:The World Bank(?: Implementation Status & Results Report)?|Implementation Status & Results Report|Public Disclosure Authorized(?:\s+Public Disclosure Authorized)*|(?:[A-Za-z]{3}\s+\d{1,2},\s+\d{4}\s+)?Page\s+\d+\s+of\s+\d+)$',re.I)
 
 def clean(text):return ' '.join(text.split())
-def extract(pages):
+def boilerplate(line,project=None,title=None):
+    if HEADER.fullmatch(line) or re.fullmatch(r'(?:\d{1,2}/\d{1,2}/\d{4}\s+)?Page\s+\d+\s+of\s+\d+',line,re.I) or line.casefold()=='for official use only':
+        return True
+    # Exact project title with its identifier, allowing the publisher's
+    # optional colon after the country. Do not strip arbitrary project mentions.
+    if project and title and line.endswith('('+project+')'):
+        actual=line[:-(len(project)+2)].strip()
+        canonical=lambda x:clean(x.replace(':','')).casefold()
+        return canonical(actual)==canonical(title)
+    return False
+
+def extract(pages,project=None,title=None):
     # An exact heading and explicit closing boundary are mandatory. Accept
     # at most two page breaks, never skip blank pages or unknown numbered sections.
     all_lines=[text.splitlines() for text in pages]
@@ -21,12 +32,12 @@ def extract(pages):
     fragments=[];boundary=None;boundary_page=None
     for p in range(start_page,min(len(all_lines),start_page+3)):
         lines=all_lines[p]
-        if p>start_page and not any(clean(x) and not HEADER.fullmatch(clean(x)) for x in lines):
+        if p>start_page and not any(clean(x) and not boilerplate(clean(x),project,title) for x in lines):
             return {'status':'unsupported','sections':[]}
         rows=[]
         for raw in lines[start+1 if p==start_page else 0:]:
             line=clean(raw)
-            if not line or HEADER.fullmatch(line):continue
+            if not line or boilerplate(line,project,title):continue
             if STOP.match(line):
                 boundary=raw.strip();boundary_page=p+1;break
             if re.match(r'^\d+(?:\.\d+)*\.\s+[A-Z]',line) or START.fullmatch(line):
@@ -54,9 +65,9 @@ def compare(a,b):
         if op!='equal':edits.append({'operation':op,'earlier':left[i:j],'later':right[k:l]})
     return {'status':'changed wording' if edits else 'unchanged wording','changes':edits}
 
-def report_source(db,r):
+def report_source(db,r,title):
     pages=[row[0] for row in db.execute('SELECT text FROM page WHERE report_id=? ORDER BY number',(r['id'],))]
-    return {'id':r['id'],'doc_date':r['doc_date'],'disclosed':r['disclosed'],'url':r['url'],'sha256':r['fingerprint'],**extract(pages)}
+    return {'id':r['id'],'doc_date':r['doc_date'],'disclosed':r['disclosed'],'url':r['url'],'sha256':r['fingerprint'],**extract(pages,r['project'],title)}
 
 def run(db,cutoff,project=None):
     cutoff=iso(cutoff)
@@ -64,7 +75,7 @@ def run(db,cutoff,project=None):
     results=[]
     for p in export(db)['projects']:
         if project and p['id']!=project:continue
-        reports=[report_source(db,r) for r in p['reports'] if r['disclosed'] and r['disclosed']<=cutoff]
+        reports=[report_source(db,r,p['title']) for r in p['reports'] if r['disclosed'] and r['disclosed']<=cutoff]
         groups=defaultdict(list)
         for r in reports:groups[r['doc_date']].append(r)
         def consensus(day):
