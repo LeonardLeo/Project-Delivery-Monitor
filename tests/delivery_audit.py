@@ -40,6 +40,14 @@ def main():
             assert old_loans[0]['value']['amount_unit'].startswith('USD')
         if old_indicators:
             assert Decimal(old_indicators[0]['value']['current'])==Decimal('28.50') and old_indicators[0]['value']['previous'] is None
+        if not old_loans or not old_indicators:
+            # Limited exact layout diagnostics for the known reference pages.
+            for table,page,marker in [('layout_page',8,'Disbursements (by loan)'),('page',8,'Disbursements (by loan)'),('layout_page',3,'End Target'),('page',3,'End Target')]:
+                text=db.execute('SELECT text FROM '+table+' WHERE report_id=? AND number=?',(old['id'],page)).fetchone()[0]
+                lines=text.splitlines();positions=[i for i,line in enumerate(lines) if marker.casefold() in line.casefold()]
+                if positions:
+                    i=positions[0];print('Legacy layout diagnostic',table,page,repr(lines[max(0,i-4):i+7]))
+                else:print('Legacy layout diagnostic: heading absent',table,page)
         summary={'legacy_reference_loan_found':bool(old_loans),'legacy_reference_indicator_found':bool(old_indicators),'source_row_checks':checks,'visual_reference_loan_rows':3,'visual_reference_indicator_rows':1,'visual_reference_milestone_change_days':184}
         Path('artifacts/delivery-validation.json').write_text(json.dumps(summary,indent=2));print(json.dumps(summary))
 if __name__=='__main__':main()
