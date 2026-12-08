@@ -37,6 +37,8 @@ jobs:
         run: python -m monitor.delivery
       - name: Verify delivery table source evidence
         run: PYTHONPATH=. python tests/delivery_audit.py
+      - name: Compare longitudinal indicators and financial records
+        run: python -m monitor.longitudinal
       - name: Install pinned BuildML retrieval
         run: pip install -r requirements-ml.txt
       - name: Evaluate source-page retrieval
@@ -69,5 +71,6 @@ jobs:
             artifacts/retrieval-evaluation.json
             artifacts/delivery-analysis.json
             artifacts/delivery-validation.json
+            artifacts/longitudinal.json
             artifacts/delivery-screenshots/
             artifacts/search-screenshots/

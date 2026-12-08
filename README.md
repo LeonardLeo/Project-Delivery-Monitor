@@ -33,6 +33,14 @@ python -m monitor.delivery --cutoff 2026-12-08
 
 The structured analysis groups publications by distinct report date, requiring agreement across available variants before calculating closing-date changes. It extracts loan-level financial rows and supported four-period numeric results indicators from explicitly headed tables. The original published disbursement percentage is retained rather than recomputed. Currency is retained when the legacy table explicitly identifies it. Currency and scale are not assumed where the table does not identify them, and cross-loan totals are not calculated. Legacy numeric indicator tables have separate Value and Date rows; missing previous observations are stored as null. Results include source page and extracted row text; incomplete or unsupported indicator layouts are not treated as zero. The net milestone change compares the earliest and latest available report, not the original project plan or actual delivery delay. The local research server provides a delivery analysis view with portfolio schedule comparisons, report-specific loan and indicator tables, source inspection, pagination and JSON exports.
 
+## Longitudinal review
+
+```bash
+python -m monitor.longitudinal --cutoff 2026-12-08
+```
+
+Adjacent available report dates are compared using exact published indicator identifiers where available, otherwise exact section, name and unit. Publication variants must agree; unmatched or unsupported rows are not interpreted as indicator removal. The review register identifies target revisions, repeated observation dates with changed values, backwards observation dates and reported percentage flags. Financial changes are compared only within the same printed amount-unit description. Every candidate includes source-page evidence and a stable identity tied to its evidence. Review priorities are explicit rules, not predictions of project failure.
+
 ## Source-page retrieval
 
 ```bash
