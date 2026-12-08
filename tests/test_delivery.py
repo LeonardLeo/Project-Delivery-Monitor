@@ -1,5 +1,5 @@
 import unittest
-from monitor.delivery import finance,indicators,milestones,group_rows,FIN_FIELDS
+from monitor.delivery import finance,indicators,milestones,group_rows,FIN_FIELDS,legacy_finance,legacy_indicators
 
 class DeliveryTests(unittest.TestCase):
     def test_finance_preserves_source_percentage(self):
@@ -40,3 +40,24 @@ class DeliveryTests(unittest.TestCase):
         row='IDA-1 Effective 5 5 0 2 3 40%'
         rows=list(finance([header+'\n'+row+'\n'+row.replace('40%','41%')]))
         self.assertEqual(group_rows(rows,lambda r:r['loan'],FIN_FIELDS)[0]['status'],'ambiguous')
+
+    def test_legacy_finance_currency_and_project(self):
+        header='Project Loan/Credit/TF Status Currency Original Revised Cancelled Disbursed Undisbursed % Disbursed'
+        row='P167156 IDA-65390 Not Effective USD 650.00 650.00 0.00 0.00 640.10 0%'
+        r=list(legacy_finance([header+'\n'+row],'P167156'))[0]
+        self.assertEqual(r['amount_unit'],'USD; scale as printed')
+        self.assertEqual(r['undisbursed'],'640.10')
+        self.assertEqual(list(legacy_finance([header+'\n'+row],'P123456')),[])
+        r=list(legacy_finance([header+'\n'+row.replace('Not Effective','Not\nEffective')],'P167156'))[0]
+        self.assertEqual(r['loan_status'],'Not Effective')
+    def test_legacy_value_and_date_rows(self):
+        text='PDO Indicators by Objectives / Outcomes\nIN00854157\n►Children sleeping under nets (Percentage, Custom)\nBaseline Actual (Previous) Actual (Current) End Target\nValue 28.50 -- 28.50 41.00\nDate 31-Dec-2019 -- 04-Jun-2020 31-Dec-2025'
+        r=list(legacy_indicators([text]))[0]
+        self.assertEqual(r['current'],'28.50')
+        self.assertIsNone(r['previous'])
+        self.assertIsNone(r['previous_date'])
+        self.assertEqual(r['current_date'],'2020-06-04')
+        self.assertEqual(r['source_indicator_id'],'IN00854157')
+        no_dates=text.split('\nDate')[0]
+        self.assertIsNone(list(legacy_indicators([no_dates]))[0]['current_date'])
+        self.assertEqual(list(legacy_indicators([text.replace('End Target','Other')])),[])

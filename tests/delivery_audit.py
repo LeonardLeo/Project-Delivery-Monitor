@@ -30,6 +30,16 @@ def main():
         assert any(e['page']==4 for e in r['evidence'])
         p=next(p for p in result['projects'] if p['id']=='P171767')
         assert any(t['days']==184 and t['later']['doc_date']=='2025-08-07' for t in p['milestones']['transitions'])
-        summary={'source_row_checks':checks,'visual_reference_loan_rows':3,'visual_reference_indicator_rows':1,'visual_reference_milestone_change_days':184}
+        old=next(r for p in result['projects'] for r in p['reports'] if r['id']=='D32202799')
+        assert old['sha256']=='46321033456e0ff11df2f5122c5cadd100688fb1e54def5d8a50ef8bf156b363'
+        # Record coverage of the older verified example separately; unsupported rows are not silently accepted.
+        old_loans=[r for r in old['loans'] if r['key']=='IDA-65390' and r['status']=='resolved']
+        old_indicators=[r for r in old['indicators'] if 'long-lasting insecticide nets' in r['key'][1] and 'girls' not in r['key'][1] and r['status']=='resolved']
+        if old_loans:
+            assert Decimal(old_loans[0]['value']['original'])==650 and Decimal(old_loans[0]['value']['undisbursed'])==Decimal('640.10')
+            assert old_loans[0]['value']['amount_unit'].startswith('USD')
+        if old_indicators:
+            assert Decimal(old_indicators[0]['value']['current'])==Decimal('28.50') and old_indicators[0]['value']['previous'] is None
+        summary={'legacy_reference_loan_found':bool(old_loans),'legacy_reference_indicator_found':bool(old_indicators),'source_row_checks':checks,'visual_reference_loan_rows':3,'visual_reference_indicator_rows':1,'visual_reference_milestone_change_days':184}
         Path('artifacts/delivery-validation.json').write_text(json.dumps(summary,indent=2));print(json.dumps(summary))
 if __name__=='__main__':main()
