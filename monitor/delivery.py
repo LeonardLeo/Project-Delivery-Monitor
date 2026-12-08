@@ -181,8 +181,8 @@ IND_FIELDS=('baseline','previous','current','target','baseline_date','previous_d
 def details(db,report):
     layout=[r[0] for r in db.execute('SELECT text FROM layout_page WHERE report_id=? ORDER BY number',(report['id'],))]
     # Use layout text to retain exact source-row position.
-    loans=group_rows(finance(layout),lambda r:r['loan'],FIN_FIELDS)
-    results=group_rows(indicators(layout),lambda r:(r['section'],r['name'].casefold(),r['unit']),IND_FIELDS)
+    loans=group_rows([*finance(layout),*legacy_finance(layout,report['project'])],lambda r:r['loan'],FIN_FIELDS)
+    results=group_rows([*indicators(layout),*legacy_indicators(layout)],lambda r:(r['section'],r['name'].casefold(),r['unit']),IND_FIELDS)
     return {'id':report['id'],'project':report['project'],'doc_date':report['doc_date'],'disclosed':report['disclosed'],
             'sha256':report['fingerprint'],'url':report['url'],'loans':loans,'indicators':results}
 

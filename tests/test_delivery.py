@@ -61,3 +61,16 @@ class DeliveryTests(unittest.TestCase):
         no_dates=text.split('\nDate')[0]
         self.assertIsNone(list(legacy_indicators([no_dates]))[0]['current_date'])
         self.assertEqual(list(legacy_indicators([text.replace('End Target','Other')])),[])
+
+    def test_details_invokes_legacy_parsers(self):
+        from monitor.core import connect,ingest,report
+        from monitor.delivery import details
+        db=connect(':memory:')
+        layout='PDO Indicators by Objectives / Outcomes\nIN00854157\n►Children sleeping under nets (Percentage, Custom)\nBaseline Actual (Previous) Actual (Current) End Target\nValue 28.50 -- 28.50 41.00\nDate 31-Dec-2019 -- 04-Jun-2020 31-Dec-2025\nData on Financial Performance\nProject Loan/Credit/TF Status Currency Original Revised Cancelled Disbursed Undisbursed % Disbursed\nP167156 IDA-65390 Not USD 650.00 650.00 0.00 0.00 640.10 0%\nEffective'
+        ingest(db,{'id':'test','project':'P167156','title':'Report','doc_date':'2020-06-04','disclosed':'2020-06-05'},[layout],b'test',[layout])
+        result=details(db,report(db,'test'))
+        self.assertEqual(len(result['loans']),1)
+        self.assertEqual(result['loans'][0]['value']['loan_status'],'Not Effective')
+        self.assertEqual(len(result['indicators']),1)
+        self.assertIsNone(result['indicators'][0]['value']['previous'])
+        db.close()

@@ -35,6 +35,8 @@ def main():
         # Record coverage of the older verified example separately; unsupported rows are not silently accepted.
         old_loans=[r for r in old['loans'] if r['key']=='IDA-65390' and r['status']=='resolved']
         old_indicators=[r for r in old['indicators'] if 'long-lasting insecticide nets' in r['key'][1] and 'girls' not in r['key'][1] and r['status']=='resolved']
+        assert len(old_loans)==1, 'Legacy reference loan missing or ambiguous'
+        assert len(old_indicators)==1, 'Legacy reference indicator missing or ambiguous'
         if old_loans:
             assert Decimal(old_loans[0]['value']['original'])==650 and Decimal(old_loans[0]['value']['undisbursed'])==Decimal('640.10')
             assert old_loans[0]['value']['amount_unit'].startswith('USD')
