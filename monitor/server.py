@@ -92,7 +92,7 @@ class Workspace:
         links=(('/','Report comparison'),('/delivery','Delivery analysis'),
                ('/review','Review register'),('/narrative','Narrative comparison'),
                ('/search','Search source reports'))
-        nav=''.join('<a href="'+path+'"'+(' aria-current="page"' if path==active else '')+'><span class="nav-index" aria-hidden="true">'+str(i+1).zfill(2)+'</span>'+label+'</a>' for i,(path,label) in enumerate(links))
+        nav=''.join('<a href="'+path+'"'+(' aria-current="page"' if path==active else '')+' data-index="'+str(i+1).zfill(2)+'">'+label+'</a>' for i,(path,label) in enumerate(links))
         header='<header class="research-header"><div class="research-brand"><span class="brand-mark" aria-hidden="true">P</span><div><strong>Project Delivery Monitor</strong>'+('<span id="mode"></span>' if active=='/' else '<span>Research workspace</span>')+'</div></div><p class="nav-label">Research views</p><nav aria-label="Research views">'+nav+'</nav><p class="rail-foot">Published report evidence<br>Historical availability · Local research</p></header>'
         css=(ROOT/'web/research.css').read_text()
         raw=(ROOT/'web'/name).read_text()
