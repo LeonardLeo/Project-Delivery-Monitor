@@ -19,6 +19,8 @@ def main():
                 page.locator('#project').select_option('P171767')
                 page.locator('#cutoff').fill('2025-08-07')
                 page.locator('#report').select_option('D40036776')
+                expect(page.locator('#method')).to_have_value('tfidf')
+                page.locator('#method').select_option('bm25')
                 page.locator('#q').fill('overall risk rating')
                 page.locator('#submit').click()
                 expect(page.locator('#export')).to_be_enabled(timeout=30000)

@@ -35,7 +35,7 @@ class Search:
                 raise ValueError('Chunk source offset mismatch')
         self.vectorizer=TfidfVectorizer(ngram_range=(1,2),sublinear_tf=True)
         self.matrix=self.vectorizer.fit_transform([c.text for c in self.chunks])
-    def search(self,query,method='bm25',k=5):
+    def search(self,query,method='tfidf',k=5):
         if not isinstance(query,str) or not query.strip() or len(query)>500 or method not in METHODS or not 1<=k<=20:raise ValueError('Invalid query')
         if method=='tfidf':
             scores=(self.matrix@self.vectorizer.transform([query]).T).toarray().ravel()
@@ -97,7 +97,7 @@ def evaluate(db):
             'cases':results,'limitations':'Within-report page retrieval. Main reference labels are derived from resolved extraction candidates; not independent relevance judgements. Four queries use independently inspected source page labels. Hashing-based retrieval is lexical, not pretrained semantic embedding. Top-k ranking is not an answer or calibrated relevance probability.'}
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--db',default='delivery.sqlite');p.add_argument('--output',default='artifacts/retrieval-evaluation.json');p.add_argument('--query');p.add_argument('--project');p.add_argument('--cutoff');p.add_argument('--report');p.add_argument('--method',choices=METHODS,default='bm25');a=p.parse_args()
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--db',default='delivery.sqlite');p.add_argument('--output',default='artifacts/retrieval-evaluation.json');p.add_argument('--query');p.add_argument('--project');p.add_argument('--cutoff');p.add_argument('--report');p.add_argument('--method',choices=METHODS,default='tfidf');a=p.parse_args()
     with closing(connect(a.db)) as db:
         if a.query:
             docs=pages(db,a.project,a.cutoff,a.report)

@@ -26,7 +26,7 @@ def iso(value):
         except ValueError:pass
     raise ValueError('Unsupported date: '+value)
 
-def extract(pages,layout_pages=None):
+def _extract(pages,layout_pages=None):
     yield from table_candidates(pages)
     if layout_pages is not None:
         yield from table_candidates(layout_pages)
@@ -45,6 +45,13 @@ def extract(pages,layout_pages=None):
                     value=iso(raw) if field=='closing_date' else next((r for r in (RISK if field=='risk_rating' else PERFORMANCE) if r.casefold()==raw.casefold()),None)
                 except ValueError:continue
                 if value:yield dict(field=field,value=value,page=num,quote=line.strip())
+
+def extract(pages,layout_pages=None):
+    seen=set()
+    for row in _extract(pages,layout_pages):
+        key=(row['field'],row['value'],row['page'],row['quote'])
+        if key not in seen:
+            seen.add(key);yield row
 
 def ingest(db,meta,pages,raw,layout_pages=None):
     if not re.fullmatch(r'P\d{6}|DEMO-\d+',meta['project']):raise ValueError('Invalid project ID')

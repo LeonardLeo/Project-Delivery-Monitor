@@ -1,5 +1,5 @@
 """Read-only local research server for report comparison and source retrieval."""
-import argparse,json,sqlite3,threading
+import argparse,json,sqlite3,threading,logging
 from collections import OrderedDict
 from contextlib import closing
 from pathlib import Path
@@ -69,11 +69,13 @@ def handler_for(workspace):
                     self.send(200,[{'id':p['id'],'title':p['title']} for p in workspace.projects.values()])
                 elif url.path=='/api/reports':
                     self.send(200,[{k:r[k] for k in ('id','doc_date','disclosed','title')} for r in workspace.scope(get('project'),get('cutoff'))])
-                elif url.path=='/api/search':self.send(200,workspace.search(get('project'),get('cutoff'),get('q'),get('method','bm25'),get('report') or None))
+                elif url.path=='/api/search':self.send(200,workspace.search(get('project'),get('cutoff'),get('q'),get('method','tfidf'),get('report') or None))
                 else:self.send(404,{'error':'Not found'})
             except (ValueError,TypeError):self.send(400,{'error':'Invalid request or unavailable report'})
             except ImportError:self.send(503,{'error':'Install the optional retrieval requirements'})
-            except Exception:self.send(500,{'error':'Search failed; inspect server logs'})
+            except Exception:
+                logging.exception('Search request failed')
+                self.send(500,{'error':'Search failed; inspect server logs'})
     return Handler
 
 def main():
