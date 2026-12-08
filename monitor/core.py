@@ -2,7 +2,7 @@
 import hashlib, json, re, sqlite3
 from datetime import date, datetime
 from pathlib import Path
-from .extract import table_candidates,PERFORMANCE,RISK
+from .extract import table_candidates,planned_closing,PERFORMANCE,RISK
 
 FIELDS={'closing_date':'Current Closing Date','objective_rating':'Progress towards achievement of PDO','implementation_rating':'Overall Implementation Progress (IP)','risk_rating':'Overall Risk Rating'}
 RATINGS=('Highly Satisfactory','Moderately Satisfactory','Moderately Unsatisfactory','Highly Unsatisfactory','Satisfactory','Unsatisfactory','Substantial','Moderate','High','Low')
@@ -10,6 +10,7 @@ SCHEMA='''PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS report (id TEXT PRIMARY KEY,project TEXT NOT NULL, title TEXT NOT NULL,doc_date TEXT NOT NULL, disclosed TEXT, url TEXT NOT NULL, fingerprint TEXT NOT NULL, metadata TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS page(report_id TEXT REFERENCES report(id), number INTEGER,text TEXT NOT NULL,PRIMARY KEY(report_id,number));
 CREATE TABLE IF NOT EXISTS candidate(report_id TEXT REFERENCES report(id), field TEXT, value TEXT, page INTEGER, quote TEXT, PRIMARY KEY(report_id,field,page,quote));
+CREATE TABLE IF NOT EXISTS layout_page(report_id TEXT REFERENCES report(id), number INTEGER,text TEXT NOT NULL,PRIMARY KEY(report_id,number));
 CREATE TABLE IF NOT EXISTS catalogue_observation (report_id TEXT REFERENCES report(id), sha256 TEXT NOT NULL, metadata TEXT NOT NULL, PRIMARY KEY(report_id,sha256));
 CREATE INDEX IF NOT EXISTS report_history ON report(project,disclosed,doc_date);
 '''
@@ -25,8 +26,11 @@ def iso(value):
         except ValueError:pass
     raise ValueError('Unsupported date: '+value)
 
-def extract(pages):
+def extract(pages,layout_pages=None):
     yield from table_candidates(pages)
+    if layout_pages is not None:
+        yield from table_candidates(layout_pages)
+        yield from planned_closing(layout_pages,iso)
     for num,text in enumerate(pages,1):
         # Only explicitly labelled single-line fields; no guessing table columns.
         for line in text.splitlines():
@@ -39,10 +43,11 @@ def extract(pages):
                 except ValueError:continue
                 if value:yield dict(field=field,value=value,page=num,quote=line.strip())
 
-def ingest(db,meta,pages,raw):
+def ingest(db,meta,pages,raw,layout_pages=None):
     if not re.fullmatch(r'P\d{6}|DEMO-\d+',meta['project']):raise ValueError('Invalid project ID')
     if not meta['id'] or not isinstance(meta['id'],str):raise ValueError('Report ID required')
     if not pages or any(not isinstance(p,str) for p in pages):raise ValueError('Pages required')
+    if layout_pages is not None and (len(layout_pages)!=len(pages) or any(not isinstance(p,str) for p in layout_pages)):raise ValueError('Layout page mismatch')
     doc=iso(meta['doc_date']);disclosed=iso(meta.get('disclosed'))
     if not doc:raise ValueError('Document date required')
     if disclosed and disclosed<doc:raise ValueError('Disclosure predates document; investigate metadata')
@@ -59,7 +64,8 @@ def ingest(db,meta,pages,raw):
         db.execute('INSERT INTO report VALUES (?,?,?,?,?,?,?,?)',(meta['id'],meta['project'],meta['title'],doc,disclosed,meta.get('url',''),fingerprint,canonical))
         if meta.get('catalogue_sha256'):db.execute('INSERT INTO catalogue_observation VALUES (?,?,?)',(meta['id'],meta['catalogue_sha256'],canonical))
         db.executemany('INSERT INTO page VALUES (?,?,?)',[(meta['id'],i,p) for i,p in enumerate(pages,1)])
-        db.executemany('INSERT OR IGNORE INTO candidate VALUES (?,?,?,?,?)',[(meta['id'],c['field'],c['value'],c['page'],c['quote']) for c in extract(pages)])
+        if layout_pages is not None:db.executemany('INSERT INTO layout_page VALUES (?,?,?)',[(meta['id'],i,p) for i,p in enumerate(layout_pages,1)])
+        db.executemany('INSERT OR IGNORE INTO candidate VALUES (?,?,?,?,?)',[(meta['id'],c['field'],c['value'],c['page'],c['quote']) for c in extract(pages,layout_pages)])
     return True
 
 def report(db,id):

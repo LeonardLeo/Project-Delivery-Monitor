@@ -27,3 +27,11 @@ class ExtractionTests(unittest.TestCase):
         self.assertEqual(report(db,'a')['catalogue_observations'],2)
         with self.assertRaises(ValueError):ingest(db,dict(m,disclosed='2025-01-03'),['x'],b'pdf')
         db.close()
+
+    def test_planned_operation_closing_not_actual_or_loan(self):
+        layout='8. KEY DATES\nKey Events                           Planned               Actual\nOperation Closing/Cancellation       31-Dec-2026           01-Jan-2027\n9. RESTRUCTURING HISTORY'
+        rows=list(extract([''],[layout]))
+        self.assertEqual([(r['field'],r['value']) for r in rows],[('closing_date','2026-12-31')])
+        actual_only='8. KEY DATES\nKey Events                           Planned               Actual\nOperation Closing/Cancellation                             01-Jan-2027'
+        self.assertEqual(list(extract([''],[actual_only])),[])
+        self.assertEqual(list(extract(['Loan/Credit/TF Orig. Closing Rev. Closing\nIDA-1 30-Jun-2026 31-Dec-2026'])),[])

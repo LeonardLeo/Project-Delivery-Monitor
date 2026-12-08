@@ -17,7 +17,7 @@ def rating(text,allowed):
 
 def table_candidates(pages):
     for page,text in enumerate(pages[:4],1):
-        lines=[(raw,clean(raw)) for raw in text.splitlines() if clean(raw)]
+        lines=[(raw,clean(raw)) for raw in text.splitlines() if clean(raw) and clean(raw).casefold()!='public disclosure authorized']
         for start,(_,line) in enumerate(lines):
             if not re.fullmatch(r'(?:\d+\.\s*)?OVERALL RATINGS',line,re.I):continue
             # Header establishes column order; stop at the next numbered section.
@@ -48,3 +48,31 @@ def table_candidates(pages):
                         value=rating(b[1],allowed)
                         quote='\n'.join(x[0].strip() for x in (body[index],a,b))
                     yield {'field':field,'value':value,'page':page,'quote':quote}
+
+
+DATE_TOKEN=re.compile(r'\b\d{1,2}-[A-Za-z]{3}-\d{4}\b|\b\d{4}-\d{2}-\d{2}\b')
+
+def planned_closing(layout_pages,parse_date):
+    """Require the planned column of an explicitly headed operation key-date table."""
+    for page,text in enumerate(layout_pages,1):
+        lines=text.splitlines()
+        for n,line in enumerate(lines):
+            if not re.fullmatch(r'\s*(?:\d+\.\s*)?KEY DATES\s*',line,re.I):continue
+            header=None
+            for row in lines[n+1:n+12]:
+                if re.search(r'Key Events',row,re.I) and re.search(r'\bPlanned\b',row,re.I) and re.search(r'\bActual\b',row,re.I):
+                    p=re.search(r'\bPlanned\b',row,re.I).start()
+                    a=re.search(r'\bActual\b',row,re.I).start()
+                    if p<a and a-p>=12:header=(p,a)
+                    break
+            if header is None:continue
+            for row in lines[n+1:]:
+                if re.match(r'^\s*\d+\.\s+[A-Z]',row):break
+                if not re.match(r'^\s*Operation Closing/Cancellation\b',row,re.I):continue
+                p,a=header
+                # Keep date start inside the planned column with small layout tolerance.
+                matches=[m for m in DATE_TOKEN.finditer(row) if p-5<=m.start()<a-5]
+                if len(matches)!=1:continue
+                try:value=parse_date(matches[0].group())
+                except ValueError:continue
+                yield {'field':'closing_date','value':value,'page':page,'quote':row.strip()}

@@ -97,11 +97,15 @@ def collect(db,root,ids,max_reports=8):
                 pages=[page.extract_text() or '' for page in reader.pages]
                 if not any(re.search(r'\b'+pid+r'\b',page) for page in pages[:2]):raise ValueError('Project identity not found in PDF opening pages')
                 disclosed,dates=availability(v)
-                meta={'id':str(k),'project':pid,'project_title':title,'title':v.get('display_title',str(k)),'doc_date':v.get('docdt'),'disclosed':disclosed,'availability_fields':dates,'language':v.get('lang'),'url':url,'catalogue_sha256':source['sha256']}
-                added=ingest(db,meta,pages,raw)
+                issue=None
+                if disclosed and disclosed<iso(v.get('docdt')):
+                    issue='catalogue availability predates document date';disclosed=None
+                layout_pages=[page.extract_text(extraction_mode='layout') or '' for page in reader.pages]
+                meta={'id':str(k),'project':pid,'project_title':title,'title':v.get('display_title',str(k)),'doc_date':v.get('docdt'),'disclosed':disclosed,'availability_fields':dates,'availability_issue':issue,'language':v.get('lang'),'url':url,'catalogue_sha256':source['sha256']}
+                added=ingest(db,meta,pages,raw,layout_pages)
                 result=report(db,str(k))
-                entry['reports'].append({'id':k,'sha256':sha,'pages':len(pages),'text_pages':sum(bool(x.strip()) for x in pages),'disclosed':disclosed,'availability_fields':dates,'field_status':{f:x['status'] for f,x in result['fields'].items()},'status':'imported' if added else 'reused'})
-            except Exception as exc:entry['reports'].append({'id':k,'status':'failed','reason':str(exc)})
+                entry['reports'].append({'id':k,'sha256':sha,'pages':len(pages),'text_pages':sum(bool(x.strip()) for x in pages),'disclosed':disclosed,'availability_fields':dates,'availability_issue':issue,'field_status':{f:x['status'] for f,x in result['fields'].items()},'status':'imported' if added else 'reused'})
+            except Exception as exc:entry['reports'].append({'id':k,'status':'failed','reason':str(exc),'catalogue_document_date':v.get('docdt'),'catalogue_disclosure_date':v.get('disclosure_date'),'catalogue_language':v.get('lang')})
         (root/'audit.json').write_text(json.dumps(audit,indent=2))
     return audit
 

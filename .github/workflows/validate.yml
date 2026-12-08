@@ -29,6 +29,8 @@ jobs:
           python-version: '3.11'
       - run: pip install -r requirements.txt
       - run: python -m monitor.acquire
+      - name: Reconcile extracted source evidence
+        run: PYTHONPATH=. python tests/pilot_audit.py
       - run: python -m monitor.demo --real --db delivery.sqlite --out artifacts/source-workspace.html
       - uses: actions/upload-artifact@v4
         if: always()
@@ -37,3 +39,4 @@ jobs:
           path: |
             raw/audit.json
             artifacts/source-workspace.html
+            artifacts/pilot-validation.json
