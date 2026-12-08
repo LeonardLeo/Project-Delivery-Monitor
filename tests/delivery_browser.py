@@ -16,6 +16,7 @@ def main():
                 page=browser.new_page(viewport={'width':w,'height':h});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
                 page.goto(f'http://127.0.0.1:{server.server_port}/delivery')
                 expect(page.locator('#portfolio tr')).to_have_count(3)
+                expect(page.locator('#portfolio-viz .bar-row')).to_have_count(3)
                 page.locator('#cutoff').fill('2025-08-07')
                 expect(page.locator('#portfolio-status')).to_contain_text('2025-08-07')
                 page.get_by_role('button',name='Inspect P171767',exact=True).click()

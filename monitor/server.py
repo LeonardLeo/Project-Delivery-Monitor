@@ -92,19 +92,12 @@ class Workspace:
         links=(('/','Report comparison'),('/delivery','Delivery analysis'),
                ('/review','Review register'),('/narrative','Narrative comparison'),
                ('/search','Search source reports'))
-        nav=''.join('<a href="'+path+'"'+(' aria-current="page"' if path==active else '')+'>'+label+'</a>' for path,label in links)
-        header='<header class="research-header"><div class="research-brand"><strong>Project Delivery Monitor</strong>'+('<span id="mode"></span>' if active=='/' else '')+'</div><nav aria-label="Research views">'+nav+'</nav></header>'
-        css="""
-.research-header{display:flex;flex-wrap:wrap;gap:9px 20px;align-items:center;padding:12px 4vw;background:#182b42;color:white}
-.research-brand{display:flex;align-items:center;gap:10px;min-width:0}.research-header nav{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center}
-.research-header nav a{color:#e0eaf6;text-decoration:none;font-size:12px;line-height:1.4;border-bottom:2px solid transparent;padding:5px 0}
-.research-header nav a[aria-current=page]{color:#fff;border-color:#e1ad79;font-weight:700}
-.research-header nav a:focus-visible{outline:2px solid #e1ad79;outline-offset:2px}
-@media(max-width:720px){.research-header{display:block;padding:9px 4vw}.research-header nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 9px;margin-top:6px;justify-content:start}.research-header nav a{font-size:11px;white-space:normal;overflow-wrap:anywhere;min-height:32px;display:flex;align-items:center}.research-brand{justify-content:space-between}.research-brand strong{font-size:13px}}
-"""
+        nav=''.join('<a href="'+path+'"'+(' aria-current="page"' if path==active else '')+'><span class="nav-index" aria-hidden="true">'+str(i+1).zfill(2)+'</span>'+label+'</a>' for i,(path,label) in enumerate(links))
+        header='<header class="research-header"><div class="research-brand"><span class="brand-mark" aria-hidden="true">P</span><div><strong>Project Delivery Monitor</strong>'+('<span id="mode"></span>' if active=='/' else '<span>Research workspace</span>')+'</div></div><p class="nav-label">Research views</p><nav aria-label="Research views">'+nav+'</nav><p class="rail-foot">Published report evidence<br>Historical availability · Local research</p></header>'
+        css=(ROOT/'web/research.css').read_text()
         raw=(ROOT/'web'/name).read_text()
         start=raw.index('<header>');end=raw.index('</header>',start)+len('</header>')
-        return (raw[:start]+header+raw[end:]).replace('</style>',css+'</style>',1)
+        return (raw[:start]+header+raw[end:]).replace('<body>','<body class="research-view-'+name.split('.')[0]+'">',1).replace('</style>',css+'</style>',1)
     def html(self):
         payload=json.dumps(self.corpus,ensure_ascii=False).replace('<','\\u003c')
         return self.page('workspace.html','/').replace('__PAYLOAD__',payload)

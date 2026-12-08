@@ -27,6 +27,8 @@ def main():
                     page.locator('#earlier').select_option(earlier)
                     page.locator('#later').select_option('D40036776')
                     expect(page.locator('#summary')).to_contain_text('3 changed fields')
+                    expect(page.locator('#comparison-brief')).to_contain_text('+184 days')
+                    expect(page.locator('#comparison-brief')).to_contain_text('2026-12-31')
                     page.locator('#rows button').first.click()
                     expect(page.locator('#detail')).to_contain_text('Source page')
                     with page.expect_download() as dl:page.locator('#export').click()
