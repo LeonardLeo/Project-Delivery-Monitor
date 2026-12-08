@@ -41,6 +41,15 @@ jobs:
           OPENBLAS_NUM_THREADS: '1'
         run: python -m monitor.retrieval
       - run: python -m monitor.demo --real --db delivery.sqlite --out artifacts/source-workspace.html
+      - name: Install source-search browser tools
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+      - name: Verify real-data source-search interactions
+        env:
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+        run: PYTHONPATH=. python tests/search_browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -52,3 +61,4 @@ jobs:
             artifacts/corpus-audit.json
             artifacts/layout-diagnostics.json
             artifacts/retrieval-evaluation.json
+            artifacts/search-screenshots/
