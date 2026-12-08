@@ -7,6 +7,7 @@ from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 from urllib.parse import urlsplit,parse_qs
 from .core import export,iso
 from .retrieval import pages,Search,METHODS
+from .delivery import milestones,details
 
 ROOT=Path(__file__).resolve().parents[1]
 def readonly(path):
@@ -41,9 +42,22 @@ class Workspace:
             hits=search.search(query,method,5) if search else []
         return {'project':project,'cutoff':cutoff,'report':report_id,'method':method,
                 'available_reports':len(available),'hits':hits,'query':query}
+    def portfolio(self,cutoff):
+        rows=[]
+        for p in self.projects.values():
+            available=self.scope(p['id'],cutoff)
+            m=milestones(available,cutoff)
+            rows.append({'id':p['id'],'title':p['title'],'milestones':m,
+                         'reports':[{k:r[k] for k in ('id','doc_date','disclosed','title')} for r in available]})
+        return {'cutoff':cutoff,'projects':rows}
+    def delivery(self,project,cutoff,report_id):
+        reports=self.scope(project,cutoff)
+        selected=next((r for r in reports if r['id']==report_id),None)
+        if selected is None:raise ValueError('Report unavailable in selected scope')
+        with closing(readonly(self.source)) as db:return details(db,selected)
     def html(self):
         payload=json.dumps(self.corpus,ensure_ascii=False).replace('<','\\u003c')
-        return (ROOT/'web/workspace.html').read_text().replace('__PAYLOAD__',payload).replace('<span id="mode"></span>','<a href="/search" style="color:#fff">Search source reports</a><span id="mode"></span>')
+        return (ROOT/'web/workspace.html').read_text().replace('__PAYLOAD__',payload).replace('<span id="mode"></span>','<nav style="display:flex;gap:12px;flex-wrap:wrap"><a href="/delivery" style="color:#fff">Delivery analysis</a><a href="/search" style="color:#fff">Search source reports</a></nav><span id="mode"></span>')
 
 def handler_for(workspace):
     class Handler(BaseHTTPRequestHandler):
@@ -64,6 +78,9 @@ def handler_for(workspace):
                 if any(len(v)!=1 for v in q.values()):raise ValueError('Repeated parameter')
                 def get(k,default=None):return q.get(k,[default])[0]
                 if url.path=='/':self.send(200,workspace.html().encode(),'text/html')
+                elif url.path=='/delivery':self.send(200,(ROOT/'web/delivery.html').read_bytes(),'text/html')
+                elif url.path=='/api/portfolio':self.send(200,workspace.portfolio(get('cutoff')))
+                elif url.path=='/api/delivery':self.send(200,workspace.delivery(get('project'),get('cutoff'),get('report')))
                 elif url.path=='/search':self.send(200,(ROOT/'web/search.html').read_bytes(),'text/html')
                 elif url.path=='/api/projects':
                     self.send(200,[{'id':p['id'],'title':p['title']} for p in workspace.projects.values()])
