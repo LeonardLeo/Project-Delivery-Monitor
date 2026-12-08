@@ -35,6 +35,10 @@ def main():
                 exported=json.loads(Path(dl.value.path()).read_text());assert exported['id']=='D40036776' and len(exported['loans'])==3
                 page.screenshot(path=out/f'{label}-indicators.png',full_page=True)
                 assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                if w<=650:
+                    assert page.locator('.scroll').evaluate_all('(nodes)=>nodes.every(n=>n.scrollWidth<=n.clientWidth+1)')
+                    expect(page.locator('#portfolio tr').last.locator('td').first).to_contain_text('P171767')
+                    expect(page.locator('#rows tr').first.locator('td').first).to_contain_text('essential health')
                 page.locator('#cutoff').fill('2025-08-06')
                 expect(page.locator('#portfolio-status')).to_contain_text('2025-08-06')
                 page.get_by_role('button',name='Inspect P171767',exact=True).click()
