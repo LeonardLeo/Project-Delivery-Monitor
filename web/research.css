@@ -249,3 +249,19 @@ a,.quote a,.inspector a,.sources a,.result a,.result summary,footer a{color:#8a3
  .research-view-review #evidence{gap:6px}
  .research-view-review .evidence{margin-top:8px;padding-top:8px}
 }
+
+.schedule-heading{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.schedule-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,.34fr);gap:14px;align-items:center}
+.schedule-plot{min-width:0}
+.schedule-plot svg{display:block;width:100%;height:auto;overflow:visible}
+.schedule-grid{stroke:#d5cec2;stroke-width:1}
+.schedule-segment{stroke:#a19c91;stroke-width:2;stroke-dasharray:4 3}
+.schedule-point{fill:#a74830;stroke:#fffefa;stroke-width:1.6;cursor:pointer}
+.schedule-point.active{fill:#a74830;stroke:#282c2d;stroke-width:2.8;r:7}
+.schedule-tick{fill:#625d55;font:12px system-ui,sans-serif}
+.schedule-axis{fill:#625d55;font:11px system-ui,sans-serif}
+.schedule-control{border-left:1px solid var(--line);padding-left:12px;min-width:0}
+.schedule-control .schedule-value{font:400 25px var(--display);color:var(--accent);margin:7px 0 3px;overflow-wrap:anywhere}
+.schedule-control button{margin-top:6px}
+.research-view-delivery .schedule-control select{margin-bottom:4px}
+@media(max-width:650px){.schedule-heading{display:block}.schedule-layout{grid-template-columns:1fr;gap:6px}.schedule-control{border-left:0;border-top:1px solid var(--line);padding:8px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:3px 9px;align-items:center}.schedule-control .schedule-value{font-size:21px;margin:0}.schedule-control .chart-caption{font-size:10px}.schedule-control button{justify-self:start;margin:0}.schedule-plot svg{max-height:160px}.schedule-tick{font-size:15px}.schedule-axis{font-size:13px}}

@@ -36,8 +36,45 @@ async function loadReport(){let n=++serial;offset=0;indicatorIndex=0;report=null
 function chartBar(root,label,value,text,max,cls='',invalid=false){
 let row=el('div','','bar-row'),track=el('div','','bar-track'+(invalid?' invalid':''));if(value!==null&&Number.isFinite(value)&&!invalid){let fill=el('div','','bar-fill '+cls+(value===0?' zero':''));fill.style.width=(Math.abs(value)/max*100)+'%';track.append(fill)}row.append(el('span',label,'bar-label'),track,el('span',text,'bar-value'));root.append(row)
 }
+function scheduleChart(root){
+    let timeline=active?.milestones.timeline||[];
+    if(!timeline.length)return;
+    let valid=timeline.filter(t=>t.closing_date&&Number.isFinite(Date.parse(t.closing_date)));
+    root.hidden=false;
+    let heading=el('div','','schedule-heading');heading.append(el('h3','Closing-date history'),el('p',valid.length+' of '+timeline.length+' dated plans resolved','chart-caption'));root.append(heading);
+    if(!valid.length){root.append(el('p','No comparable planned closing dates.','chart-caption'));return}
+    const parse=v=>Date.parse(v),year=v=>new Date(v).getUTCFullYear(),format=v=>new Date(v).toISOString().slice(0,10),day=86400000;
+    let minX=parse(timeline[0].doc_date),maxX=parse(timeline.at(-1).doc_date),minY=Math.min(...valid.map(t=>parse(t.closing_date))),maxY=Math.max(...valid.map(t=>parse(t.closing_date)));
+    if(maxX===minX){minX-=day*30;maxX+=day*30}
+    if(maxY===minY){minY-=day*30;maxY+=day*30}
+    let chart=el('div','','schedule-plot'),control=el('div','','schedule-control'),label=el('label','Report date'),select=el('select');select.id='schedule-report';
+    for(const t of timeline)select.append(new Option(t.doc_date,t.doc_date));
+    select.value=valid.at(-1).doc_date;
+    label.append(select);control.append(label);
+    let value=el('p','','schedule-value'),caption=el('p','','chart-caption'),button=el('button','Inspect source','inspect');button.id='schedule-evidence';control.append(value,caption,button);
+    let svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('viewBox','0 0 560 190');svg.setAttribute('role','img');svg.setAttribute('aria-label','Reported planned closing date by publication report date. Use the report date selector to inspect a point.');
+    const make=(tag,attrs={},text)=>{let n=document.createElementNS(svg.namespaceURI,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,v);if(text!==undefined)n.textContent=text;svg.append(n);return n};
+    const left=104,right=540,top=16,bottom=144;
+    let x=v=>left+(parse(v)-minX)/(maxX-minX)*(right-left),y=v=>bottom-(parse(v)-minY)/(maxY-minY)*(bottom-top);
+    for(let i=0;i<3;i++){let n=minY+(maxY-minY)*i/2,py=bottom-i*(bottom-top)/2;make('line',{x1:left,x2:right,y1:py,y2:py,class:'schedule-grid'});make('text',{x:left-8,y:py+4,'text-anchor':'end',class:'schedule-tick'},format(n))}
+    for(let i=0;i<3;i++){let n=minX+(maxX-minX)*i/2,px=left+i*(right-left)/2;make('text',{x:px,y:bottom+19,'text-anchor':i===0?'start':i===2?'end':'middle',class:'schedule-tick'},format(n))}
+    make('text',{x:(left+right)/2,y:186,'text-anchor':'middle',class:'schedule-axis'},'Report date');
+    const dots=new Map();
+    let last=null;
+    for(const t of timeline){
+        if(!t.closing_date){last=null;continue}
+        const px=x(t.doc_date),py=y(t.closing_date);
+        if(last)make('line',{x1:last.x,x2:px,y1:last.y,y2:py,class:'schedule-segment'});
+        last={x:px,y:py};
+    }
+    for(const t of valid){let dot=make('circle',{cx:x(t.doc_date),cy:y(t.closing_date),r:5,class:'schedule-point','data-report':t.doc_date});let title=document.createElementNS(svg.namespaceURI,'title');title.textContent=t.doc_date+' · planned '+t.closing_date;dot.append(title);dot.addEventListener('click',()=>{select.value=t.doc_date;update()});dots.set(t.doc_date,dot)}
+    function update(){let t=timeline.find(t=>t.doc_date===select.value);value.textContent=t.closing_date||'Unresolved';caption.textContent='Planned closing date in the '+t.doc_date+' report';for(const [k,dot] of dots)dot.classList.toggle('active',k===t.doc_date);button.disabled=!t.reports.some(r=>r.evidence.length)}
+    button.onclick=()=>{let t=timeline.find(t=>t.doc_date===select.value);inspect('Planned closing date · '+t.doc_date,t.reports.flatMap(r=>r.evidence.map(e=>({id:r.id,url:r.url,...e}))))};select.onchange=update;
+    chart.append(svg);let layout=el('div','','schedule-layout');layout.append(chart,control);root.append(layout,el('p','Points are reported plans. Connecting lines guide the eye and do not establish when a change took effect.','chart-caption'));update();
+}
 function detailChart(){
 let root=$('detail-viz');root.replaceChildren();root.hidden=true;
+if(view==='milestones'){scheduleChart(root);return}
 if(view==='loans'&&report?.loans.length){root.hidden=false;root.append(el('h3','Published disbursement'),el('p','Each bar represents the published percentage for that loan. No cross-loan totals.','chart-caption'));for(const r of report.loans){let v=r.value?.published_percent??null,n=v===null?null:Number(v);chartBar(root,r.key,n,v===null?'Unresolved':number(v)+'%',100,'current',n!==null&&(n<0||n>100))}}
 else if(view==='indicators'&&report?.indicators.length){root.hidden=false;root.append(el('h3','Observation and target'),el('p','Compare values within one indicator. Bars show magnitude; no achievement direction is inferred.','chart-caption'));let label=el('label','Select indicator'),select=el('select');select.id='chart-indicator';for(const [i,r] of report.indicators.entries())select.append(new Option(r.evidence[0].name+' ('+r.key[2]+')',String(i)));select.selectedIndex=Math.min(indicatorIndex,report.indicators.length-1);label.append(select);root.append(label);let plot=el('div');root.append(plot);function draw(){plot.replaceChildren();let r=report.indicators[Number(select.value)],v=r.value;if(!v){plot.append(el('p','Publication values unresolved.','chart-caption'));return}let fields=['baseline','previous','current','target'],values=fields.map(k=>v[k]===null?null:Number(v[k])),max=Math.max(1,...values.filter(x=>x!==null).map(Math.abs));for(const [i,k] of fields.entries()){let n=values[i];chartBar(plot,k[0].toUpperCase()+k.slice(1),n,n===null?'Not available':number(v[k]),max,k,n!==null&&n<0)}if(values.some(n=>n!==null&&n<0))plot.append(el('p','Negative observations remain listed numerically rather than drawn as unsigned bars.','chart-caption'));if(r.evidence.some(e=>e.quality_flags.length))plot.append(el('p','Source quality flag: check the reported values and units.','chart-caption'));}select.onchange=()=>{indicatorIndex=Number(select.value);draw()};draw()}
 }
