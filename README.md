@@ -21,9 +21,21 @@ python -m monitor.acquire
 python -m monitor.demo --real --db delivery.sqlite --out artifacts/source-workspace.html
 ```
 
-The pilot requests up to eight implementation reports each for three public health and human-development projects (P171767, P167156 and P168756). The acquisition workflow retains raw API responses and PDFs by SHA-256 locally, checks explicit project identities, and records failures in `raw/audit.json`. It does not claim to retrieve the complete project archive. The [first live acquisition](https://github.com/LeonardLeo/Project-Delivery-Monitor/actions/runs/48054190525) imported 19 reports. The adapter excludes API facet objects and upgrades legacy publisher HTTP links to HTTPS; it does not follow redirects outside the publisher domain. Disclosure and external publication dates are kept separately. When both exist, the later date controls availability.
+The initial pilot requested up to eight implementation reports each for three public health and human-development projects (P171767, P167156 and P168756). The acquisition workflow retains raw API responses and PDFs by SHA-256 locally, checks explicit project identities, and records failures in `raw/audit.json`. It does not claim to retrieve the complete project archive. The [first live acquisition](https://github.com/LeonardLeo/Project-Delivery-Monitor/actions/runs/48054190525) imported 19 reports. The adapter excludes API facet objects and upgrades legacy publisher HTTP links to HTTPS; it does not follow redirects outside the publisher domain. Disclosure and external publication dates are kept separately. When both exist, the later date controls availability.
 
-The summary-table extractor recognises explicitly headed Previous/Current rating rows as well as single-line labels. It accepts only the appropriate rating domain and retains the page and extracted row text as evidence. Missing or conflicting values remain unresolved. Report document dates and disclosure dates are distinct; reports without reliable availability dates are excluded from historical comparisons. The planned operation-closing date is extracted only from the explicitly headed key-date table; loan-level closing dates and actual closing dates are not substituted. Catalogue dates preceding document dates are preserved as conflicts and excluded from as-of comparisons. Other table layouts, scanned pages, revised copies of a document, persistent analyst reviews and historical project-metadata snapshots require further development. It does not yet use BuildML.
+The summary-table extractor recognises explicitly headed Previous/Current rating rows as well as single-line labels. It accepts only the appropriate rating domain and retains the page and extracted row text as evidence. Missing or conflicting values remain unresolved. Report document dates and disclosure dates are distinct; reports without reliable availability dates are excluded from historical comparisons. The planned operation-closing date is extracted only from the explicitly headed key-date table; loan-level closing dates and actual closing dates are not substituted. Catalogue dates preceding document dates are preserved as conflicts and excluded from as-of comparisons. Other table layouts, scanned pages, revised copies of a document, persistent analyst reviews and historical project-metadata snapshots require further development. The expanded pilot requests up to 20 records per project. Publication variants sharing a report date and identical PDF fingerprints are explicitly inventoried, not treated as chronological changes.
+
+## Source-page retrieval
+
+```bash
+python -m pip install -r requirements-ml.txt
+python -m monitor.acquire --max-reports 20
+python -m monitor.corpus
+python -m monitor.retrieval --query "planned operation closing" --project P171767 --cutoff 2026-12-08
+python -m monitor.retrieval
+```
+
+BuildML's pinned retrieval implementation provides BM25, local hashing-based dense retrieval and hybrid ranking. A TF-IDF baseline uses the same chunks. The scope is filtered before indexing by project, public availability and optional report ID. Results carry original report fingerprints, page numbers and exact source-text offsets. No external generative model is used. The initial evaluation measures within-report page ranking against extraction-derived page references, with a separate four-query visually checked reference report; it is not an independently labelled corpus-wide relevance benchmark.
 
 ## Verify
 

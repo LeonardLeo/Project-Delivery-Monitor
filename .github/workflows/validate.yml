@@ -1,4 +1,4 @@
-name: Project delivery foundation validation
+name: Project delivery validation
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -28,9 +28,18 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -r requirements.txt
-      - run: python -m monitor.acquire
+      - run: python -m monitor.acquire --max-reports 20
+      - name: Inventory report variants and layout coverage
+        run: python -m monitor.corpus
       - name: Reconcile extracted source evidence
         run: PYTHONPATH=. python tests/pilot_audit.py
+      - name: Install pinned BuildML retrieval
+        run: pip install -r requirements-ml.txt
+      - name: Evaluate source-page retrieval
+        env:
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+        run: python -m monitor.retrieval
       - run: python -m monitor.demo --real --db delivery.sqlite --out artifacts/source-workspace.html
       - uses: actions/upload-artifact@v4
         if: always()
@@ -40,3 +49,6 @@ jobs:
             raw/audit.json
             artifacts/source-workspace.html
             artifacts/pilot-validation.json
+            artifacts/corpus-audit.json
+            artifacts/layout-diagnostics.json
+            artifacts/retrieval-evaluation.json
