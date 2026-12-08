@@ -25,6 +25,11 @@ def main():
                 page.locator('#submit').click()
                 expect(page.locator('#export')).to_be_enabled(timeout=30000)
                 assert 1<=page.locator('.result').count()<=5
+                expect(page.locator('.result .preview mark').first).to_be_visible()
+                expect(page.locator('.result pre').first).to_be_hidden()
+                page.locator('.result summary').first.focus();page.keyboard.press('Enter')
+                expect(page.locator('.result pre').first).to_be_visible()
+                page.locator('.result summary').first.click();expect(page.locator('.result pre').first).to_be_hidden()
                 with page.expect_download() as dl:page.locator('#export').click()
                 result=json.loads(Path(dl.value.path()).read_text())
                 assert all(r['report_id']=='D40036776' and r['disclosed']<='2025-08-07' for r in result['hits'])
