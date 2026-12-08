@@ -265,3 +265,6 @@ a,.quote a,.inspector a,.sources a,.result a,.result summary,footer a{color:#8a3
 .schedule-control button{margin-top:6px}
 .research-view-delivery .schedule-control select{margin-bottom:4px}
 @media(max-width:650px){.schedule-heading{display:block}.schedule-layout{grid-template-columns:1fr;gap:6px}.schedule-control{border-left:0;border-top:1px solid var(--line);padding:8px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:3px 9px;align-items:center}.schedule-control .schedule-value{font-size:21px;margin:0}.schedule-control .chart-caption{font-size:10px}.schedule-control button{justify-self:start;margin:0}.schedule-plot svg{max-height:160px}.schedule-tick{font-size:15px}.schedule-axis{font-size:13px}}
+
+.research-view-workspace .timeline{position:relative}
+@media(max-width:650px){.research-view-workspace .event{flex-basis:112px;min-width:112px}.research-view-workspace .event b{font-size:12px}.research-view-workspace .event span{font-size:10px}}
