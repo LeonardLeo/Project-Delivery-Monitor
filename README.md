@@ -41,6 +41,14 @@ python -m monitor.longitudinal --cutoff 2026-12-08
 
 Adjacent available report dates are compared using exact normalised section, name and unit within each project. Published indicator codes can change between reports, so they are retained as source provenance rather than assumed to be stable identifiers. Only whitespace and known decorative leading glyphs are normalised; reported previous values and dates provide an additional continuity check. Publication variants must agree; unmatched or unsupported rows are not interpreted as indicator removal. The review register identifies target revisions, repeated observation dates with changed values, backwards observation dates and reported percentage flags. Financial changes are compared only within the same printed amount-unit description. Every candidate includes source-page evidence and a stable identity tied to its evidence. The [initial reference analysis](https://github.com/LeonardLeo/Project-Delivery-Monitor/actions/runs/48064194663) extracted 50 loan records and 346 numeric results records. The initial code-based matching produced 44 changed records and 615 non-comparable records; subsequent analysis treats publication-specific codes as provenance. Review priorities are explicit rules, not predictions of project failure. The review register provides paginated candidates, earlier and later source evidence, local decision notes and decision history.
 
+## Narrative comparison
+
+```bash
+python -m monitor.narrative --cutoff 2026-12-08
+```
+
+Implementation-status narratives are extracted only when both section boundaries are visible on the same source page. Adjacent eligible report dates are compared using literal text-segment edits, with report fingerprints and source pages retained. Missing boundaries and conflicting publication variants remain non-comparable. Wording changes do not establish that an event occurred, an activity was removed or project performance improved.
+
 ## Source-page retrieval
 
 ```bash
