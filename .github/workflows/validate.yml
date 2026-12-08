@@ -52,6 +52,16 @@ jobs:
           OMP_NUM_THREADS: '1'
           OPENBLAS_NUM_THREADS: '1'
         run: python -m monitor.retrieval
+      - name: Evaluate retrieval across available project reports
+        env:
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+        run: PYTHONPATH=. python tests/project_retrieval_audit.py
+      - name: Verify concurrent queries and journal recovery
+        env:
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+        run: PYTHONPATH=. python tests/workspace_reliability.py
       - run: python -m monitor.demo --real --db delivery.sqlite --out artifacts/source-workspace.html
       - name: Install source-search browser tools
         run: |
@@ -79,6 +89,8 @@ jobs:
             artifacts/corpus-audit.json
             artifacts/layout-diagnostics.json
             artifacts/retrieval-evaluation.json
+            artifacts/project-retrieval.json
+            artifacts/reliability.json
             artifacts/delivery-analysis.json
             artifacts/delivery-validation.json
             artifacts/longitudinal.json
