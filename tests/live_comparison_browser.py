@@ -27,13 +27,27 @@ def main():
                     page.locator('#earlier').select_option(earlier)
                     page.locator('#later').select_option('D40036776')
                     expect(page.locator('#summary')).to_contain_text('3 changed fields')
+                    expect(page.locator('#comparison-brief')).to_contain_text('+184 days')
+                    expect(page.locator('#comparison-brief')).to_contain_text('2026-12-31')
                     page.locator('#rows button').first.click()
                     expect(page.locator('#detail')).to_contain_text('Source page')
+                    expect(page.locator('#rows button').first).to_have_attribute('aria-pressed','true')
+                    expect(page.locator('.field-strip span')).to_have_count(4)
+                    if width>=1200:
+                        assert page.locator('#detail').bounding_box()['x']>page.locator('.comparison-table').bounding_box()['x']
+                    expect(page.locator('#project-select')).to_be_visible()
+                    assert page.locator('#rows button').evaluate_all('(nodes)=>nodes.every(n=>n.scrollWidth<=n.clientWidth+1 && getComputedStyle(n).whiteSpace===\"nowrap\")')
+                    if width<=650:
+                        assert page.locator('#rows tr').first.evaluate('(n)=>getComputedStyle(n).display')=='grid'
+                        expect(page.locator('#rows tr').first.locator('td').nth(1)).to_have_attribute('data-label','Earlier')
                     with page.expect_download() as dl:page.locator('#export').click()
                     data=json.loads(Path(dl.value.path()).read_text())
                     assert data['project']=='P171767' and data['later']['id']=='D40036776'
                     assert sum(r['status']=='changed' for r in data['rows'])==3
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    page.evaluate('window.scrollTo(0,0)')
+                    if width>=1100:
+                        assert page.locator('header').evaluate('(n)=>n.getBoundingClientRect().top')==0
                     page.screenshot(path=out/f'{label}.png',full_page=True)
                     for path in ('/delivery','/review','/narrative','/search'):
                         page.goto(url+path)

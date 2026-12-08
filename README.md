@@ -31,9 +31,9 @@ For an offline comparison example without downloading reports, run `python -m mo
 
 ## Delivery history
 
-Compare published closing dates across report dates, requiring agreement between available same-date publications. The net schedule change describes the difference between the earliest and latest supported plans, not actual delivery delay.
+Explore planned closing dates on a time-scaled chart, select a report date and inspect its source page. Compare changes across report dates, requiring agreement between available same-date publications. On mobile, switch between the chart and the underlying report changes. The net schedule change describes the difference between the earliest and latest supported plans, not actual delivery delay.
 
-![Portfolio closing-date history](docs/screenshots/portfolio-schedule.png)
+![Interactive closing-date history with source evidence](docs/screenshots/portfolio-schedule.png)
 
 Review loan-level original and revised amounts, balances and the published disbursement percentage. Currency is retained where identified; amounts are not aggregated across loans with unconfirmed units.
 
@@ -49,7 +49,7 @@ The longitudinal register uses exact normalised indicator names, sections and un
 
 ![Evidence review register with an example local decision note](docs/screenshots/review-register.png)
 
-Review decisions are stored in an append-only local journal, separate from source records. Concurrent updates cannot silently overwrite a more recent decision. Changes to parsing or matching can produce new review identities; previous journal entries remain preserved.
+The priority summary filters the register directly, with earlier and later evidence displayed alongside one another on wider screens. Review decisions are stored in an append-only local journal, separate from source records. Concurrent updates cannot silently overwrite a more recent decision. Changes to parsing or matching can produce new review identities; previous journal entries remain preserved.
 
 The narrative view compares literal wording within explicitly bounded implementation-status sections. It retains source fragments across up to three contiguous pages, excludes known running headers and footers, and highlights word-level differences. Wording differences are not inferred project events.
 
