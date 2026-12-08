@@ -18,6 +18,8 @@ def main():
                     page=browser.new_page(viewport={'width':width,'height':height});errors=[]
                     page.on('pageerror',lambda e:errors.append(str(e)))
                     page.goto(url+'/narrative')
+                    expect(page.locator('header nav a')).to_have_count(5)
+                    expect(page.locator('header nav a[aria-current=page]')).to_have_text('Narrative comparison')
                     page.locator('#project').select_option('P171767')
                     page.locator('#cutoff').fill('2025-08-07')
                     pair=page.locator('.pair').filter(has_text='2025-06-19 → 2025-08-07')
@@ -30,6 +32,12 @@ def main():
                     assert ref['sections'][0]['page']==2
                     assert all(r['disclosed']<='2025-08-07' for r in result['earlier_sources']+result['later_sources'])
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    if width<=720 and result['changes']:
+                        expect(page.locator('.diff [data-side=earlier]').first).to_be_visible()
+                        expect(page.locator('.diff [data-side=later]').first).to_be_hidden()
+                        page.locator('.passage-switch [data-side=later]').click()
+                        expect(page.locator('.diff [data-side=later]').first).to_be_visible()
+                        expect(page.locator('.diff [data-side=earlier]').first).to_be_hidden()
                     page.screenshot(path=out/f'{label}.png',full_page=True)
                     page.locator('#cutoff').fill('2025-08-06')
                     expect(pair).to_have_count(0)

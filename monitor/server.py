@@ -86,9 +86,28 @@ class Workspace:
     def narrative(self,project,cutoff):
         self.scope(project,cutoff)
         with closing(readonly(self.source)) as db:return narrative_run(db,cutoff,project)
+    def page(self,name,active):
+        # Consistent navigation for every live research view. The standalone
+        # example remains usable without a server.
+        links=(('/','Report comparison'),('/delivery','Delivery analysis'),
+               ('/review','Review register'),('/narrative','Narrative comparison'),
+               ('/search','Search source reports'))
+        nav=''.join('<a href="'+path+'"'+(' aria-current="page"' if path==active else '')+'>'+label+'</a>' for path,label in links)
+        header='<header class="research-header"><div class="research-brand"><strong>Project Delivery Monitor</strong>'+('<span id="mode"></span>' if active=='/' else '')+'</div><nav aria-label="Research views">'+nav+'</nav></header>'
+        css="""
+.research-header{display:flex;flex-wrap:wrap;gap:9px 20px;align-items:center;padding:12px 4vw;background:#182b42;color:white}
+.research-brand{display:flex;align-items:center;gap:10px;min-width:0}.research-header nav{display:flex;flex-wrap:wrap;gap:3px 12px;align-items:center}
+.research-header nav a{color:#e0eaf6;text-decoration:none;font-size:12px;line-height:1.4;border-bottom:2px solid transparent;padding:5px 0}
+.research-header nav a[aria-current=page]{color:#fff;border-color:#e1ad79;font-weight:700}
+.research-header nav a:focus-visible{outline:2px solid #e1ad79;outline-offset:2px}
+@media(max-width:720px){.research-header{display:block;padding:9px 4vw}.research-header nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 9px;margin-top:6px;justify-content:start}.research-header nav a{font-size:11px;white-space:normal;overflow-wrap:anywhere;min-height:32px;display:flex;align-items:center}.research-brand{justify-content:space-between}.research-brand strong{font-size:13px}}
+"""
+        raw=(ROOT/'web'/name).read_text()
+        start=raw.index('<header>');end=raw.index('</header>',start)+len('</header>')
+        return (raw[:start]+header+raw[end:]).replace('</style>',css+'</style>',1)
     def html(self):
         payload=json.dumps(self.corpus,ensure_ascii=False).replace('<','\\u003c')
-        return (ROOT/'web/workspace.html').read_text().replace('__PAYLOAD__',payload).replace('<span id="mode"></span>','<nav style="display:flex;gap:12px;flex-wrap:wrap"><a href="/delivery" style="color:#fff">Delivery analysis</a><a href="/review" style="color:#fff">Review register</a><a href="/narrative" style="color:#fff">Narrative comparison</a><a href="/search" style="color:#fff">Search source reports</a></nav><span id="mode"></span>')
+        return self.page('workspace.html','/').replace('__PAYLOAD__',payload)
 
 def handler_for(workspace):
     class Handler(BaseHTTPRequestHandler):
@@ -109,15 +128,15 @@ def handler_for(workspace):
                 if any(len(v)!=1 for v in q.values()):raise ValueError('Repeated parameter')
                 def get(k,default=None):return q.get(k,[default])[0]
                 if url.path=='/':self.send(200,workspace.html().encode(),'text/html')
-                elif url.path=='/narrative':self.send(200,(ROOT/'web/narrative.html').read_bytes(),'text/html')
+                elif url.path=='/narrative':self.send(200,workspace.page('narrative.html','/narrative').encode(),'text/html')
                 elif url.path=='/api/narrative':self.send(200,workspace.narrative(get('project'),get('cutoff')))
-                elif url.path=='/review':self.send(200,(ROOT/'web/review.html').read_bytes(),'text/html')
+                elif url.path=='/review':self.send(200,workspace.page('review.html','/review').encode(),'text/html')
                 elif url.path=='/api/review':self.send(200,workspace.review_page(get('project'),get('cutoff'),get('priority','all'),int(get('offset','0'))))
                 elif url.path=='/api/review/detail':self.send(200,workspace.review_detail(get('project'),get('cutoff'),get('key')))
-                elif url.path=='/delivery':self.send(200,(ROOT/'web/delivery.html').read_bytes(),'text/html')
+                elif url.path=='/delivery':self.send(200,workspace.page('delivery.html','/delivery').encode(),'text/html')
                 elif url.path=='/api/portfolio':self.send(200,workspace.portfolio(get('cutoff')))
                 elif url.path=='/api/delivery':self.send(200,workspace.delivery(get('project'),get('cutoff'),get('report')))
-                elif url.path=='/search':self.send(200,(ROOT/'web/search.html').read_bytes(),'text/html')
+                elif url.path=='/search':self.send(200,workspace.page('search.html','/search').encode(),'text/html')
                 elif url.path=='/api/projects':
                     self.send(200,[{'id':p['id'],'title':p['title']} for p in workspace.projects.values()])
                 elif url.path=='/api/reports':
