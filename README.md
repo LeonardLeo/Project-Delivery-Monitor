@@ -1,2 +1,44 @@
 # Project Delivery Monitor
-Project Delivery Monitor
+
+Implementation reports record changes to project milestones, ratings and reported progress. Project Delivery Monitor compares successive reports and links extracted fields to the source page, allowing a researcher to investigate changes using the information disclosed by a selected date.
+
+## Run the example
+
+Python 3.11 or later.
+
+```bash
+python -m pip install -r requirements.txt
+python -m monitor.demo
+python -m http.server 8000 --bind 127.0.0.1
+```
+
+Open http://127.0.0.1:8000/demo/. The example uses three invented projects and nine invented reports. Select a project, set a public-availability date, compare two reports and inspect the extracted fields. Export the comparison as JSON, including source fingerprints.
+
+## Acquire source reports
+
+```bash
+python -m monitor.acquire
+python -m monitor.demo --real --db delivery.sqlite --out artifacts/source-workspace.html
+```
+
+The pilot requests up to eight implementation reports each for three public health and human-development projects (P171767, P167156 and P168756). The acquisition workflow retains raw API responses and PDFs by SHA-256 locally, checks explicit project identities, and records failures in `raw/audit.json`. It does not claim to retrieve the complete project archive. The live API response shapes and real report layouts must be checked before relying on this adapter. No live acquisition was completed in the offline development environment.
+
+The initial extractor only recognises explicitly labelled, single-line values. Missing or conflicting values remain unresolved. Report document dates and disclosure dates are distinct; reports without known disclosure dates are excluded from historical comparisons. The first implementation does not yet handle multi-column tables, scanned pages, revised copies of a document, persistent analyst reviews or historical project-metadata snapshots. It does not yet use BuildML.
+
+## Verify
+
+```bash
+python -m unittest discover -s tests -v
+python -m pip install playwright
+python -m playwright install chromium
+PYTHONPATH=. python tests/browser.py
+```
+
+The GitHub workflow runs both offline tests and a bounded real-source pilot. The latter needs network access. Raw reports, response files and derived databases stay out of version control. Generated example screenshots are test evidence rather than research results.
+
+## Sources
+
+- The World Bank: [Projects & Operations](https://datacatalog.worldbank.org/search/dataset/0037800/world-bank-projects-operations).
+- The World Bank: [Documents & Reports API](https://documents.worldbank.org/en/publication/documents-reports/api).
+
+Source-document terms apply separately from the project code. Review applicable reuse conditions before distributing report text or PDF files.
