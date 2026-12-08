@@ -207,3 +207,45 @@ a,.quote a,.inspector a,.sources a,.result a,.result summary,footer a{color:#8a3
 @media(max-width:1100px){.research-view-workspace .comparison-grid{grid-template-columns:1fr}.research-view-workspace .comparison-grid .detail{border:0;border-top:1px solid var(--line);padding:14px 0 0}.research-view-workspace .comparison-grid .quotes{grid-template-columns:1fr 1fr}}
 @media(max-width:850px){.research-view-review .work{grid-template-columns:1fr}}
 @media(max-width:650px){.research-view-workspace .context h2{font-size:20px}.research-view-workspace .context .export{white-space:normal;font-size:11px}.research-view-workspace .comparison-grid .quotes{grid-template-columns:1fr}.research-view-workspace .table th:first-child{width:29%}.research-view-workspace .table th:last-child{width:59px}.research-view-workspace .table td{padding:8px 3px}.research-view-workspace .table td button{font-size:10px;padding:5px 4px}.queue-summary{grid-template-columns:1fr 1fr}.queue-stat:nth-child(2){border-right:0}.queue-stat:nth-child(-n+2){border-top:0}.queue-stat{padding:7px 10px}.queue-value{font-size:24px}.research-view-review #evidence{grid-template-columns:1fr}.research-view-review .form{grid-template-columns:1fr}.research-view-review #register{max-height:260px}}
+
+.research-view-workspace .table th:last-child{width:86px}
+.research-view-workspace .table td button{white-space:nowrap;overflow-wrap:normal;width:auto;min-width:61px}
+.research-view-workspace .table th,.research-view-workspace .table td{line-height:1.4}
+.research-view-review .changes th{background:#eee9e0}
+.research-view-review .filters{border:0;background:transparent}
+.research-view-review .queue-stat{border-radius:0}
+.research-view-review .queue-label{line-height:1.2}
+@media(max-width:650px){
+ .research-view-workspace .table{display:block;width:100%}
+ .research-view-workspace .table thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .research-view-workspace .table tbody{display:block}
+ .research-view-workspace .table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 61px;gap:2px 7px;border-bottom:1px solid var(--line);padding:8px 4px}
+ .research-view-workspace .table td{display:block;border:0;padding:2px 0;min-width:0;font-size:12px;line-height:1.35}
+ .research-view-workspace .table td:first-child{grid-column:1/-1;font-weight:650;font-size:13px}
+ .research-view-workspace .table td[data-label]::before{content:attr(data-label);display:block;color:var(--muted);font-size:10px;font-weight:600;margin-bottom:2px}
+ .research-view-workspace .table td:last-child{align-self:end}
+ .research-view-workspace .table td button{font-size:11px;min-width:58px;padding:6px 3px}
+ .research-view-workspace .context h2{font-size:18px;line-height:1.3}
+ .research-view-workspace .comparison-brief{gap:6px;padding:8px 0 10px}
+ .research-view-workspace .comparison-brief .brief-caption{margin-top:3px}
+ .research-view-workspace .comparison-grid{gap:10px}
+ .research-view-workspace .comparison-grid .quote{padding:9px}
+ .research-view-workspace .top{margin-bottom:12px}
+ .research-view-workspace .sidebar{margin-bottom:10px}
+ .research-view-workspace .field-strip{margin-top:5px}
+ .queue-summary{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:10px}
+ .queue-stat{padding:6px 5px;grid-template-rows:minmax(23px,auto) auto 4px;gap:3px}
+ .queue-stat:nth-child(2){border-right:1px solid var(--line)}
+ .queue-label{font-size:10px;overflow-wrap:anywhere}
+ .queue-value{font-size:23px}
+ .queue-track{margin-top:0;height:4px}
+ .research-view-review #summary{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .research-view-review #register{max-height:200px}
+ .research-view-review .inspector #label{font-size:18px;line-height:1.3;margin:8px 0}
+ .research-view-review .form{margin:8px 0;gap:6px}
+ .research-view-review .form textarea{min-height:60px;height:65px}
+ .research-view-review .evidence-column pre{max-height:95px}
+ .research-view-review .evidence-column details{margin:3px 0}
+ .research-view-review #evidence{gap:6px}
+ .research-view-review .evidence{margin-top:8px;padding-top:8px}
+}

@@ -36,6 +36,10 @@ def main():
                     if width>=1200:
                         assert page.locator('#detail').bounding_box()['x']>page.locator('.comparison-table').bounding_box()['x']
                     expect(page.locator('#project-select')).to_be_visible()
+                    assert page.locator('#rows button').evaluate_all('(nodes)=>nodes.every(n=>n.scrollWidth<=n.clientWidth+1 && getComputedStyle(n).whiteSpace===\"nowrap\")')
+                    if width<=650:
+                        assert page.locator('#rows tr').first.evaluate('(n)=>getComputedStyle(n).display')=='grid'
+                        expect(page.locator('#rows tr').first.locator('td').nth(1)).to_have_attribute('data-label','Earlier')
                     with page.expect_download() as dl:page.locator('#export').click()
                     data=json.loads(Path(dl.value.path()).read_text())
                     assert data['project']=='P171767' and data['later']['id']=='D40036776'

@@ -21,6 +21,9 @@ def main():
                     page.goto(url+'/review')
                     page.locator('#project').select_option('P171767')
                     expect(page.locator('.queue-stat')).to_have_count(4)
+                    assert page.locator('#queue-summary').evaluate('(n)=>n.scrollWidth<=n.clientWidth+1')
+                    if width<=650:
+                        assert page.locator('#queue-summary').evaluate('(n)=>getComputedStyle(n).gridTemplateColumns.split(\" \").length')==4
                     page.locator('.queue-stat[data-priority=investigate]').click()
                     expect(page.locator('#priority')).to_have_value('investigate')
                     expect(page.locator('.queue-stat[data-priority=investigate]')).to_have_attribute('aria-pressed','true')
@@ -39,6 +42,9 @@ def main():
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                     assert not errors,errors
                     page.locator('#evidence summary').first.click()
+                    if width>=1100:
+                        page.locator('#evidence .evidence-column').last.locator('summary').first.click()
+                    page.evaluate('window.scrollTo(0,0)')
                     page.screenshot(path=out/f'{label}.png',full_page=True)
                     # Outside-scope keys and cross-origin writes must fail.
                     assert page.request.post(url+'/api/review/decision',data={'project':'P171767'},headers={'Origin':'https://example.org'}).status==403
