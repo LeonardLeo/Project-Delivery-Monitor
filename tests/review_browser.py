@@ -29,6 +29,8 @@ def main():
                     page.locator('#save').click()
                     expect(page.locator('#message')).to_have_text('Decision saved')
                     page.locator('.record').first.click()
+                    expect(page.locator('#detail')).to_be_visible()
+                    expect(page.locator('#evidence summary').first).to_be_visible()
                     expect(page.locator('#note')).to_have_value('Automated acceptance exercise: review the original observation dates.')
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                     assert not errors,errors

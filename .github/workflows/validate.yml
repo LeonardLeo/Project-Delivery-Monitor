@@ -39,6 +39,8 @@ jobs:
         run: PYTHONPATH=. python tests/delivery_audit.py
       - name: Compare longitudinal indicators and financial records
         run: python -m monitor.longitudinal
+      - name: Independently reconcile longitudinal output
+        run: PYTHONPATH=. python tests/longitudinal_audit.py
       - name: Install pinned BuildML retrieval
         run: pip install -r requirements-ml.txt
       - name: Evaluate source-page retrieval
@@ -74,6 +76,7 @@ jobs:
             artifacts/delivery-analysis.json
             artifacts/delivery-validation.json
             artifacts/longitudinal.json
+            artifacts/longitudinal-validation.json
             artifacts/review-screenshots/
             artifacts/delivery-screenshots/
             artifacts/search-screenshots/
