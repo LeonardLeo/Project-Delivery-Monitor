@@ -8,6 +8,8 @@ from urllib.parse import urlsplit,parse_qs
 from .core import export,iso
 from .retrieval import pages,Search,METHODS
 from .delivery import milestones,details
+from .longitudinal import build
+from .journal import Journal,Conflict
 
 ROOT=Path(__file__).resolve().parents[1]
 def readonly(path):
@@ -16,12 +18,16 @@ def readonly(path):
     return db
 
 class Workspace:
-    def __init__(self,source):
+    def __init__(self,source,journal=None):
         self.source=Path(source).resolve()
         with closing(readonly(self.source)) as db:self.corpus=export(db)
         self.projects={p['id']:p for p in self.corpus['projects']}
         self.cache=OrderedDict()
         self.lock=threading.RLock()
+        self.review_cache=OrderedDict()
+        journal_path=Path(journal).resolve() if journal else self.source.with_name(self.source.stem+'-decisions.sqlite')
+        if journal_path==self.source:raise ValueError('Journal must be separate from source database')
+        self.journal=Journal(journal_path)
     def scope(self,project,cutoff):
         if project not in self.projects:raise ValueError('Unknown project')
         if not cutoff or iso(cutoff)!=cutoff:raise ValueError('ISO cutoff required')
@@ -55,9 +61,30 @@ class Workspace:
         selected=next((r for r in reports if r['id']==report_id),None)
         if selected is None:raise ValueError('Report unavailable in selected scope')
         with closing(readonly(self.source)) as db:return details(db,selected)
+    def review_records(self,project,cutoff):
+        available=self.scope(project,cutoff)
+        key=(project,cutoff)
+        with self.lock:
+            if key not in self.review_cache:
+                with closing(readonly(self.source)) as db:reports=[details(db,r) for r in available]
+                self.review_cache[key]=build({'id':project,'reports':reports},cutoff)
+                while len(self.review_cache)>3:self.review_cache.popitem(last=False)
+            self.review_cache.move_to_end(key)
+            return self.review_cache[key]
+    def review_page(self,project,cutoff,priority,offset):
+        if priority not in ('all','investigate','review','coverage') or offset<0 or offset>1000000:raise ValueError('Invalid filter')
+        records=self.review_records(project,cutoff)
+        filtered=[r for r in records if priority=='all' or r['priority']==priority]
+        return {'total':len(filtered),'offset':offset,'limit':12,
+                'counts':{p:sum(r['priority']==p for r in records) for p in ('investigate','review','coverage')},
+                'rows':[{k:r[k] for k in ('review_id','kind','label','earlier_date','later_date','status','priority','flags')} for r in filtered[offset:offset+12]]}
+    def review_detail(self,project,cutoff,key):
+        record=next((r for r in self.review_records(project,cutoff) if r['review_id']==key),None)
+        if record is None:raise ValueError('Review record outside selected scope')
+        return {'record':record,'decision':self.journal.get(key)}
     def html(self):
         payload=json.dumps(self.corpus,ensure_ascii=False).replace('<','\\u003c')
-        return (ROOT/'web/workspace.html').read_text().replace('__PAYLOAD__',payload).replace('<span id="mode"></span>','<nav style="display:flex;gap:12px;flex-wrap:wrap"><a href="/delivery" style="color:#fff">Delivery analysis</a><a href="/search" style="color:#fff">Search source reports</a></nav><span id="mode"></span>')
+        return (ROOT/'web/workspace.html').read_text().replace('__PAYLOAD__',payload).replace('<span id="mode"></span>','<nav style="display:flex;gap:12px;flex-wrap:wrap"><a href="/delivery" style="color:#fff">Delivery analysis</a><a href="/review" style="color:#fff">Review register</a><a href="/search" style="color:#fff">Search source reports</a></nav><span id="mode"></span>')
 
 def handler_for(workspace):
     class Handler(BaseHTTPRequestHandler):
@@ -78,6 +105,9 @@ def handler_for(workspace):
                 if any(len(v)!=1 for v in q.values()):raise ValueError('Repeated parameter')
                 def get(k,default=None):return q.get(k,[default])[0]
                 if url.path=='/':self.send(200,workspace.html().encode(),'text/html')
+                elif url.path=='/review':self.send(200,(ROOT/'web/review.html').read_bytes(),'text/html')
+                elif url.path=='/api/review':self.send(200,workspace.review_page(get('project'),get('cutoff'),get('priority','all'),int(get('offset','0'))))
+                elif url.path=='/api/review/detail':self.send(200,workspace.review_detail(get('project'),get('cutoff'),get('key')))
                 elif url.path=='/delivery':self.send(200,(ROOT/'web/delivery.html').read_bytes(),'text/html')
                 elif url.path=='/api/portfolio':self.send(200,workspace.portfolio(get('cutoff')))
                 elif url.path=='/api/delivery':self.send(200,workspace.delivery(get('project'),get('cutoff'),get('report')))
@@ -93,11 +123,27 @@ def handler_for(workspace):
             except Exception:
                 logging.exception('Search request failed')
                 self.send(500,{'error':'Search failed; inspect server logs'})
+        def do_POST(self):
+            hosts=[f'127.0.0.1:{self.server.server_port}',f'localhost:{self.server.server_port}']
+            host=self.headers.get('Host')
+            if host not in hosts or self.headers.get('Origin')!='http://'+host:
+                self.send(403,{'error':'Same-origin local request required'});return
+            try:
+                if self.path!='/api/review/decision':self.send(404,{'error':'Not found'});return
+                if self.headers.get_content_type()!='application/json':raise ValueError('JSON required')
+                length=int(self.headers.get('Content-Length','0'))
+                if not 1<=length<=12000:raise ValueError('Request size')
+                body=json.loads(self.rfile.read(length))
+                if not isinstance(body,dict) or set(body)!= {'project','cutoff','key','state','note','expected'}:raise ValueError('Invalid decision fields')
+                workspace.review_detail(body['project'],body['cutoff'],body['key'])
+                self.send(200,workspace.journal.save(body['key'],body['state'],body['note'],body['expected']))
+            except Conflict:self.send(409,{'error':'Decision changed; reload the record'})
+            except (ValueError,TypeError,KeyError):self.send(400,{'error':'Invalid decision or record outside scope'})
     return Handler
 
 def main():
-    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--db',default='delivery.sqlite');p.add_argument('--port',type=int,default=8000);a=p.parse_args()
-    server=ThreadingHTTPServer(('127.0.0.1',a.port),handler_for(Workspace(a.db)))
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument('--db',default='delivery.sqlite');p.add_argument('--port',type=int,default=8000);p.add_argument('--journal');a=p.parse_args()
+    server=ThreadingHTTPServer(('127.0.0.1',a.port),handler_for(Workspace(a.db,a.journal)))
     print(f'Open http://127.0.0.1:{server.server_port}',flush=True)
     try:server.serve_forever()
     except KeyboardInterrupt:pass
