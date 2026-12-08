@@ -106,7 +106,7 @@ def build(project,cutoff):
                         'earlier':x,'later':y}
                 # Stable review key binds exact evidence and extracted values, not the viewing cutoff.
                 record['review_id']=hashlib.sha256(canonical(record).encode()).hexdigest()
-                record['priority']='investigate' if flags or status=='unresolved' else 'review' if status=='changed' else 'coverage'
+                record['priority']='coverage' if status=='not comparable' else 'investigate' if flags or status=='unresolved' else 'review'
                 output.append(record)
     return sorted(output,key=lambda r:({'investigate':0,'review':1,'coverage':2}[r['priority']],r['later_date'],r['kind'],r['label'],r['review_id']))
 
