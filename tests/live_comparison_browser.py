@@ -31,6 +31,11 @@ def main():
                     expect(page.locator('#comparison-brief')).to_contain_text('2026-12-31')
                     page.locator('#rows button').first.click()
                     expect(page.locator('#detail')).to_contain_text('Source page')
+                    expect(page.locator('#rows button').first).to_have_attribute('aria-pressed','true')
+                    expect(page.locator('.field-strip span')).to_have_count(4)
+                    if width>=1200:
+                        assert page.locator('#detail').bounding_box()['x']>page.locator('.comparison-table').bounding_box()['x']
+                    expect(page.locator('#project-select')).to_be_visible()
                     with page.expect_download() as dl:page.locator('#export').click()
                     data=json.loads(Path(dl.value.path()).read_text())
                     assert data['project']=='P171767' and data['later']['id']=='D40036776'
