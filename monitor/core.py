@@ -2,6 +2,7 @@
 import hashlib, json, re, sqlite3
 from datetime import date, datetime
 from pathlib import Path
+from .extract import table_candidates,PERFORMANCE,RISK
 
 FIELDS={'closing_date':'Current Closing Date','objective_rating':'Progress towards achievement of PDO','implementation_rating':'Overall Implementation Progress (IP)','risk_rating':'Overall Risk Rating'}
 RATINGS=('Highly Satisfactory','Moderately Satisfactory','Moderately Unsatisfactory','Highly Unsatisfactory','Satisfactory','Unsatisfactory','Substantial','Moderate','High','Low')
@@ -9,6 +10,7 @@ SCHEMA='''PRAGMA foreign_keys=ON;
 CREATE TABLE IF NOT EXISTS report (id TEXT PRIMARY KEY,project TEXT NOT NULL, title TEXT NOT NULL,doc_date TEXT NOT NULL, disclosed TEXT, url TEXT NOT NULL, fingerprint TEXT NOT NULL, metadata TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS page(report_id TEXT REFERENCES report(id), number INTEGER,text TEXT NOT NULL,PRIMARY KEY(report_id,number));
 CREATE TABLE IF NOT EXISTS candidate(report_id TEXT REFERENCES report(id), field TEXT, value TEXT, page INTEGER, quote TEXT, PRIMARY KEY(report_id,field,page,quote));
+CREATE TABLE IF NOT EXISTS catalogue_observation (report_id TEXT REFERENCES report(id), sha256 TEXT NOT NULL, metadata TEXT NOT NULL, PRIMARY KEY(report_id,sha256));
 CREATE INDEX IF NOT EXISTS report_history ON report(project,disclosed,doc_date);
 '''
 def connect(path):
@@ -24,6 +26,7 @@ def iso(value):
     raise ValueError('Unsupported date: '+value)
 
 def extract(pages):
+    yield from table_candidates(pages)
     for num,text in enumerate(pages,1):
         # Only explicitly labelled single-line fields; no guessing table columns.
         for line in text.splitlines():
@@ -32,7 +35,7 @@ def extract(pages):
                 if not m:continue
                 raw=m[1]
                 try:
-                    value=iso(raw) if field=='closing_date' else next((r for r in RATINGS if r.casefold()==raw.casefold()),None)
+                    value=iso(raw) if field=='closing_date' else next((r for r in (RISK if field=='risk_rating' else PERFORMANCE) if r.casefold()==raw.casefold()),None)
                 except ValueError:continue
                 if value:yield dict(field=field,value=value,page=num,quote=line.strip())
 
@@ -46,10 +49,15 @@ def ingest(db,meta,pages,raw):
     fingerprint=hashlib.sha256(raw).hexdigest();canonical=json.dumps(meta,sort_keys=True,ensure_ascii=False)
     old=db.execute('SELECT fingerprint,metadata FROM report WHERE id=?',(meta['id'],)).fetchone()
     if old:
-        if tuple(old)!=(fingerprint,canonical):raise ValueError('Immutable report identity conflict')
+        prior=json.loads(old['metadata'])
+        identity=lambda m:(m['project'],iso(m['doc_date']),iso(m.get('disclosed')))
+        if old['fingerprint']!=fingerprint or identity(prior)!=identity(meta):raise ValueError('Immutable report identity conflict')
+        if meta.get('catalogue_sha256'):
+            with db:db.execute('INSERT OR IGNORE INTO catalogue_observation VALUES (?,?,?)',(meta['id'],meta['catalogue_sha256'],canonical))
         return False
     with db:
         db.execute('INSERT INTO report VALUES (?,?,?,?,?,?,?,?)',(meta['id'],meta['project'],meta['title'],doc,disclosed,meta.get('url',''),fingerprint,canonical))
+        if meta.get('catalogue_sha256'):db.execute('INSERT INTO catalogue_observation VALUES (?,?,?)',(meta['id'],meta['catalogue_sha256'],canonical))
         db.executemany('INSERT INTO page VALUES (?,?,?)',[(meta['id'],i,p) for i,p in enumerate(pages,1)])
         db.executemany('INSERT OR IGNORE INTO candidate VALUES (?,?,?,?,?)',[(meta['id'],c['field'],c['value'],c['page'],c['quote']) for c in extract(pages)])
     return True
@@ -61,6 +69,7 @@ def report(db,id):
         evidence=[dict(r) for r in db.execute('SELECT value,page,quote FROM candidate WHERE report_id=? AND field=? ORDER BY page,quote',(id,key))]
         values=sorted({c['value'] for c in evidence})
         fields[key]={'status':'resolved' if len(values)==1 else 'ambiguous' if values else 'unavailable','value':values[0] if len(values)==1 else None,'evidence':evidence}
+    row['catalogue_observations']=db.execute('SELECT count(*) FROM catalogue_observation WHERE report_id=?',(id,)).fetchone()[0]
     row['fields']=fields;row['page_count']=db.execute('SELECT count(*) FROM page WHERE report_id=?',(id,)).fetchone()[0]
     return row
 
