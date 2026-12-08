@@ -25,6 +25,14 @@ The initial pilot requested up to eight implementation reports each for three pu
 
 The summary-table extractor recognises explicitly headed Previous/Current rating rows as well as single-line labels. It accepts only the appropriate rating domain and retains the page and extracted row text as evidence. Missing or conflicting values remain unresolved. Report document dates and disclosure dates are distinct; reports without reliable availability dates are excluded from historical comparisons. The planned operation-closing date is extracted only from the explicitly headed key-date table; loan-level closing dates and actual closing dates are not substituted. Catalogue dates preceding document dates are preserved as conflicts and excluded from as-of comparisons. Older report cover pages also contain an explicitly revised project closing date. The layout parser can follow a headed table across one page break and handles explicit missing previous ratings. Scanned pages, revised copies of a document, persistent analyst reviews and historical project-metadata snapshots require further development. The expanded pilot requests up to 20 records per project. Publication variants sharing a report date and identical PDF fingerprints are explicitly inventoried, not treated as chronological changes.
 
+## Delivery analysis
+
+```bash
+python -m monitor.delivery --cutoff 2026-12-08
+```
+
+The structured analysis groups publications by distinct report date, requiring agreement across available variants before calculating closing-date changes. It extracts loan-level financial rows and supported four-period numeric results indicators from explicitly headed tables. The original published disbursement percentage is retained rather than recomputed. Currency and scale are not assumed where the table does not identify them, and cross-loan totals are not calculated. Results include source page and extracted row text; incomplete or unsupported indicator layouts are not treated as zero. The net milestone change compares the earliest and latest available report, not the original project plan or actual delivery delay.
+
 ## Source-page retrieval
 
 ```bash

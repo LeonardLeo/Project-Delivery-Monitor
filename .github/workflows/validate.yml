@@ -33,6 +33,10 @@ jobs:
         run: python -m monitor.corpus
       - name: Reconcile extracted source evidence
         run: PYTHONPATH=. python tests/pilot_audit.py
+      - name: Extract delivery tables and analyse milestone history
+        run: python -m monitor.delivery
+      - name: Verify delivery table source evidence
+        run: PYTHONPATH=. python tests/delivery_audit.py
       - name: Install pinned BuildML retrieval
         run: pip install -r requirements-ml.txt
       - name: Evaluate source-page retrieval
@@ -61,4 +65,6 @@ jobs:
             artifacts/corpus-audit.json
             artifacts/layout-diagnostics.json
             artifacts/retrieval-evaluation.json
+            artifacts/delivery-analysis.json
+            artifacts/delivery-validation.json
             artifacts/search-screenshots/

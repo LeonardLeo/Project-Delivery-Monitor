@@ -1,0 +1,35 @@
+"""Verify structured data against independently inspected source pages."""
+import json
+from pathlib import Path
+from decimal import Decimal
+from monitor.core import connect
+from monitor.delivery import analysis
+def main():
+    with connect('delivery.sqlite') as db:
+        result=analysis(db,'2026-12-08');checks=0
+        for p in result['projects']:
+            for r in p['reports']:
+                for group in r['loans']+r['indicators']:
+                    for ev in group['evidence']:
+                        source=db.execute('SELECT text FROM layout_page WHERE report_id=? AND number=?',(r['id'],ev['page'])).fetchone()[0]
+                        assert all(piece.strip() in source for piece in ev['quote'].splitlines())
+                        checks+=1
+        n=next(r for p in result['projects'] for r in p['reports'] if r['id']=='D40036776')
+        assert n['sha256']=='3f8062087a333dbba02cf0f14bcfe50b92db141d413456a7014b89f721257626'
+        loans={r['key']:r for r in n['loans']}
+        expected={'IDA-69840':('50.00','49.31','0.00','28.33','19.37','59.39'),'IDA-D9040':('50.00','47.56','0.00','41.75','5.42','88.50'),'TF-B6336':('25.00','25.00','0.00','3.46','21.54','13.84')}
+        for k,v in expected.items():
+            r=loans[k];assert r['status']=='resolved'
+            assert tuple(Decimal(r['value'][f]) for f in ('original','revised','cancelled','disbursed','undisbursed','published_percent'))==tuple(map(Decimal,v))
+            assert any(e['page']==9 for e in r['evidence'])
+        reference=[r for r in n['indicators'] if 'essential health, nutrition' in r['key'][1] and 'population' in r['key'][1]]
+        assert len(reference)==1,[(r['key'],r['value']) for r in n['indicators']]
+        r=reference[0];assert r['status']=='resolved'
+        assert tuple(Decimal(r['value'][f]) for f in ('baseline','previous','current','target'))==tuple(map(Decimal,('0','1733253','2433714','6418251')))
+        assert r['value']['current_date']=='2025-06-30' and r['value']['target_date']=='2026-06'
+        assert any(e['page']==4 for e in r['evidence'])
+        p=next(p for p in result['projects'] if p['id']=='P171767')
+        assert any(t['days']==184 and t['later']['doc_date']=='2025-08-07' for t in p['milestones']['transitions'])
+        summary={'source_row_checks':checks,'visual_reference_loan_rows':3,'visual_reference_indicator_rows':1,'visual_reference_milestone_change_days':184}
+        Path('artifacts/delivery-validation.json').write_text(json.dumps(summary,indent=2));print(json.dumps(summary))
+if __name__=='__main__':main()
