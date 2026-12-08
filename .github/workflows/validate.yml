@@ -66,6 +66,8 @@ jobs:
         run: PYTHONPATH=. python tests/delivery_browser.py
       - name: Verify persistent analyst review interactions
         run: PYTHONPATH=. python tests/review_browser.py
+      - name: Verify narrative comparison interactions
+        run: PYTHONPATH=. python tests/narrative_browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -83,6 +85,7 @@ jobs:
             artifacts/longitudinal-validation.json
             artifacts/narrative.json
             artifacts/narrative-validation.json
+            artifacts/narrative-screenshots/
             artifacts/review-screenshots/
             artifacts/delivery-screenshots/
             artifacts/search-screenshots/

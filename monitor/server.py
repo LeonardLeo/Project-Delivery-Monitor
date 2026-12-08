@@ -9,6 +9,7 @@ from .core import export,iso
 from .retrieval import pages,Search,METHODS
 from .delivery import milestones,details
 from .longitudinal import build
+from .narrative import run as narrative_run
 from .journal import Journal,Conflict
 
 ROOT=Path(__file__).resolve().parents[1]
@@ -82,9 +83,12 @@ class Workspace:
         record=next((r for r in self.review_records(project,cutoff) if r['review_id']==key),None)
         if record is None:raise ValueError('Review record outside selected scope')
         return {'record':record,'decision':self.journal.get(key)}
+    def narrative(self,project,cutoff):
+        self.scope(project,cutoff)
+        with closing(readonly(self.source)) as db:return narrative_run(db,cutoff,project)
     def html(self):
         payload=json.dumps(self.corpus,ensure_ascii=False).replace('<','\\u003c')
-        return (ROOT/'web/workspace.html').read_text().replace('__PAYLOAD__',payload).replace('<span id="mode"></span>','<nav style="display:flex;gap:12px;flex-wrap:wrap"><a href="/delivery" style="color:#fff">Delivery analysis</a><a href="/review" style="color:#fff">Review register</a><a href="/search" style="color:#fff">Search source reports</a></nav><span id="mode"></span>')
+        return (ROOT/'web/workspace.html').read_text().replace('__PAYLOAD__',payload).replace('<span id="mode"></span>','<nav style="display:flex;gap:12px;flex-wrap:wrap"><a href="/delivery" style="color:#fff">Delivery analysis</a><a href="/review" style="color:#fff">Review register</a><a href="/narrative" style="color:#fff">Narrative comparison</a><a href="/search" style="color:#fff">Search source reports</a></nav><span id="mode"></span>')
 
 def handler_for(workspace):
     class Handler(BaseHTTPRequestHandler):
@@ -105,6 +109,8 @@ def handler_for(workspace):
                 if any(len(v)!=1 for v in q.values()):raise ValueError('Repeated parameter')
                 def get(k,default=None):return q.get(k,[default])[0]
                 if url.path=='/':self.send(200,workspace.html().encode(),'text/html')
+                elif url.path=='/narrative':self.send(200,(ROOT/'web/narrative.html').read_bytes(),'text/html')
+                elif url.path=='/api/narrative':self.send(200,workspace.narrative(get('project'),get('cutoff')))
                 elif url.path=='/review':self.send(200,(ROOT/'web/review.html').read_bytes(),'text/html')
                 elif url.path=='/api/review':self.send(200,workspace.review_page(get('project'),get('cutoff'),get('priority','all'),int(get('offset','0'))))
                 elif url.path=='/api/review/detail':self.send(200,workspace.review_detail(get('project'),get('cutoff'),get('key')))

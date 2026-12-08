@@ -47,7 +47,7 @@ Adjacent available report dates are compared using exact normalised section, nam
 python -m monitor.narrative --cutoff 2026-12-08
 ```
 
-Implementation-status narratives are extracted only when both section boundaries are visible on the same source page. Adjacent eligible report dates are compared using literal text-segment edits, with report fingerprints and source pages retained. Missing boundaries and conflicting publication variants remain non-comparable. Wording changes do not establish that an event occurred, an activity was removed or project performance improved.
+Implementation-status narratives are extracted only when both section boundaries are visible on the same source page. Adjacent eligible report dates are compared using literal text-segment edits, with report fingerprints and source pages retained. Missing boundaries and conflicting publication variants remain non-comparable. Wording changes do not establish that an event occurred, an activity was removed or project performance improved. The narrative comparison view provides paired source passages, bounded wording edits, historical filtering and report-pair export.
 
 ## Source-page retrieval
 
