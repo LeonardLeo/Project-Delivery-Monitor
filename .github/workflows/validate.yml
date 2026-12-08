@@ -67,6 +67,8 @@ jobs:
         run: |
           pip install playwright
           playwright install --with-deps chromium
+      - name: Verify live comparison and shared navigation
+        run: PYTHONPATH=. python tests/live_comparison_browser.py
       - name: Verify real-data source-search interactions
         env:
           OMP_NUM_THREADS: '1'
@@ -98,6 +100,7 @@ jobs:
             artifacts/narrative.json
             artifacts/narrative-validation.json
             artifacts/narrative-screenshots/
+            artifacts/comparison-screenshots/
             artifacts/review-screenshots/
             artifacts/delivery-screenshots/
             artifacts/search-screenshots/

@@ -32,6 +32,13 @@ def main():
                     assert ref['sections'][0]['page']==2
                     assert all(r['disclosed']<='2025-08-07' for r in result['earlier_sources']+result['later_sources'])
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
+                    if result['changes']:
+                        expect(page.locator('#page')).to_contain_text('Edit 1 of')
+                        assert page.locator('.diff mark').count()>0
+                        assert page.locator('.diff').count()==1
+                        if len(result['changes'])>1:
+                            page.locator('#next').click();expect(page.locator('#page')).to_contain_text('Edit 2 of')
+                            page.locator('#prev').click();expect(page.locator('#page')).to_contain_text('Edit 1 of')
                     if width<=720 and result['changes']:
                         expect(page.locator('.diff [data-side=earlier]').first).to_be_visible()
                         expect(page.locator('.diff [data-side=later]').first).to_be_hidden()

@@ -55,6 +55,18 @@ def sentences(text):
     # Punctuation boundaries only; these are text segments, not semantic claims.
     return [s for s in re.split(r'(?<=[.!?])\s+(?=[A-Z0-9])',text) if s]
 
+def wording_marks(earlier,later):
+    """Literal token differences; preserve exact characters on both sides."""
+    left=re.findall(r'\s+|\w+|[^\w\s]',earlier)
+    right=re.findall(r'\s+|\w+|[^\w\s]',later)
+    marks={'earlier':[],'later':[]}
+    if len(left)+len(right)>6000:
+        return {'earlier':[{'text':earlier,'changed':True}],'later':[{'text':later,'changed':True}]}
+    for op,i,j,k,l in SequenceMatcher(None,left,right,autojunk=False).get_opcodes():
+        for side,tokens in [('earlier',left[i:j]),('later',right[k:l])]:
+            if tokens:marks[side].append({'text':''.join(tokens),'changed':op!='equal'})
+    return marks
+
 def compare(a,b):
     if a['status']!='resolved' or b['status']!='resolved':return {'status':'not comparable','changes':[]}
     x=a['sections'][0]['text'];y=b['sections'][0]['text']
@@ -62,7 +74,9 @@ def compare(a,b):
     matcher=SequenceMatcher(None,left,right,autojunk=False)
     edits=[]
     for op,i,j,k,l in matcher.get_opcodes():
-        if op!='equal':edits.append({'operation':op,'earlier':left[i:j],'later':right[k:l]})
+        if op!='equal':
+            edits.append({'operation':op,'earlier':left[i:j],'later':right[k:l],
+                          'marks':wording_marks(' '.join(left[i:j]),' '.join(right[k:l]))})
     return {'status':'changed wording' if edits else 'unchanged wording','changes':edits}
 
 def report_source(db,r,title):

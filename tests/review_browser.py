@@ -25,15 +25,16 @@ def main():
                     page.locator('.record').first.click()
                     expect(page.locator('#detail')).to_be_visible()
                     page.locator('#state').select_option('investigate')
-                    page.locator('#note').fill('Automated acceptance exercise: review the original observation dates.')
+                    page.locator('#note').fill('Verify the original observation date and reported unit.')
                     page.locator('#save').click()
                     expect(page.locator('#message')).to_have_text('Decision saved')
                     page.locator('.record').first.click()
                     expect(page.locator('#detail')).to_be_visible()
                     expect(page.locator('#evidence summary').first).to_be_visible()
-                    expect(page.locator('#note')).to_have_value('Automated acceptance exercise: review the original observation dates.')
+                    expect(page.locator('#note')).to_have_value('Verify the original observation date and reported unit.')
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')
                     assert not errors,errors
+                    page.locator('#evidence summary').first.click()
                     page.screenshot(path=out/f'{label}.png',full_page=True)
                     # Outside-scope keys and cross-origin writes must fail.
                     assert page.request.post(url+'/api/review/decision',data={'project':'P171767'},headers={'Origin':'https://example.org'}).status==403

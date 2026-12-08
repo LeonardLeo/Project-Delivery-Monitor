@@ -1,5 +1,5 @@
 import unittest
-from monitor.narrative import extract,compare
+from monitor.narrative import extract,compare,wording_marks
 class NarrativeTests(unittest.TestCase):
     def test_bounded_section_and_literal_change(self):
         a=extract(['4.1 Implementation Status and Key Decisions\nThe project has completed the initial procurement exercise.\n4.2 MPA Program Development Objective\nNot part of narrative.'])
@@ -38,3 +38,14 @@ class NarrativeTests(unittest.TestCase):
         self.assertNotIn('For Official Use Only',text)
         self.assertNotIn('Page 2',text)
         self.assertIn('The next phase is underway.',text)
+
+    def test_word_highlights_reconstruct_both_passages(self):
+        earlier='The date is June 2026. Risk is high.'
+        later='The date is December 2026. Risk is moderate.'
+        m=wording_marks(earlier,later)
+        self.assertEqual(''.join(x['text'] for x in m['earlier']),earlier)
+        self.assertEqual(''.join(x['text'] for x in m['later']),later)
+        self.assertIn('June',[x['text'] for x in m['earlier'] if x['changed']])
+        self.assertIn('December',[x['text'] for x in m['later'] if x['changed']])
+        self.assertEqual(wording_marks('same','same')['earlier'],[{'text':'same','changed':False}])
+        self.assertEqual(wording_marks('','new')['earlier'],[])
