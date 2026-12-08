@@ -35,3 +35,24 @@ class ExtractionTests(unittest.TestCase):
         actual_only='8. KEY DATES\nKey Events                           Planned               Actual\nOperation Closing/Cancellation                             01-Jan-2027'
         self.assertEqual(list(extract([''],[actual_only])),[])
         self.assertEqual(list(extract(['Loan/Credit/TF Orig. Closing Rev. Closing\nIDA-1 30-Jun-2026 31-Dec-2026'])),[])
+
+    def test_legacy_closing_cover_page(self):
+        row='Original Closing Date: 31-Dec-2025           Revised Closing Date: 31-Dec-2026'
+        self.assertEqual([(x['value'],x['page']) for x in extract([''],[row])],[('2026-12-31',1)])
+        self.assertEqual(list(extract(['',''],['',row])),[])
+    def test_continued_layout_ratings(self):
+        header='Name'.ljust(88)+'Previous Rating'.ljust(48)+'Current Rating'
+        first='3. OVERALL RATINGS\n'+header
+        row='Overall Risk Rating'.ljust(88)+'--'.ljust(48)+'High'
+        rows=list(extract(['',''],[first,row]))
+        self.assertIn(('risk_rating','High',2),[(x['field'],x['value'],x['page']) for x in rows])
+        self.assertEqual(list(extract(['',''],[first,'4. KEY ISSUES\n'+row])),[])
+    def test_continued_closing_table(self):
+        header='Key Events'.ljust(50)+'Planned'.ljust(25)+'Actual'
+        first='8. KEY DATES\n'+header
+        row='Operation Closing/Cancellation'.ljust(50)+'31-Dec-2027'
+        rows=list(extract(['',''],[first,row]))
+        self.assertIn(('closing_date','2027-12-31',2),[(x['field'],x['value'],x['page']) for x in rows])
+        self.assertEqual(list(extract(['',''],[first,'9. RESTRUCTURING HISTORY\n'+row])),[])
+        actual='Operation Closing/Cancellation'.ljust(75)+'01-Jan-2028'
+        self.assertEqual(list(extract(['',''],[first,actual])),[])

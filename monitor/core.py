@@ -2,7 +2,7 @@
 import hashlib, json, re, sqlite3
 from datetime import date, datetime
 from pathlib import Path
-from .extract import table_candidates,planned_closing,PERFORMANCE,RISK
+from .extract import table_candidates,planned_closing,legacy_closing,continued_ratings,continued_closing,PERFORMANCE,RISK
 
 FIELDS={'closing_date':'Current Closing Date','objective_rating':'Progress towards achievement of PDO','implementation_rating':'Overall Implementation Progress (IP)','risk_rating':'Overall Risk Rating'}
 RATINGS=('Highly Satisfactory','Moderately Satisfactory','Moderately Unsatisfactory','Highly Unsatisfactory','Satisfactory','Unsatisfactory','Substantial','Moderate','High','Low')
@@ -31,6 +31,9 @@ def extract(pages,layout_pages=None):
     if layout_pages is not None:
         yield from table_candidates(layout_pages)
         yield from planned_closing(layout_pages,iso)
+        yield from legacy_closing(layout_pages,iso)
+        yield from continued_ratings(layout_pages)
+        yield from continued_closing(layout_pages,iso)
     for num,text in enumerate(pages,1):
         # Only explicitly labelled single-line fields; no guessing table columns.
         for line in text.splitlines():

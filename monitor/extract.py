@@ -76,3 +76,66 @@ def planned_closing(layout_pages,parse_date):
                 try:value=parse_date(matches[0].group())
                 except ValueError:continue
                 yield {'field':'closing_date','value':value,'page':page,'quote':row.strip()}
+
+
+def legacy_closing(layout_pages,parse_date):
+    # Older ISR cover pages identify the project-level dates explicitly.
+    if not layout_pages:return
+    for row in layout_pages[0].splitlines():
+        m=re.fullmatch(r'\s*Original Closing Date:\s*('+DATE_TOKEN.pattern+r')\s+Revised Closing Date:\s*('+DATE_TOKEN.pattern+r')\s*',row,re.I)
+        if not m:continue
+        try:value=parse_date(m[2])
+        except ValueError:continue
+        yield {'field':'closing_date','value':value,'page':1,'quote':row.strip()}
+
+def continued_ratings(layout_pages):
+    """Use layout column positions across one page break, never across a section."""
+    header=None;header_page=None;active=False
+    for page,text in enumerate(layout_pages[:4],1):
+        if header_page is not None and page>header_page+1:
+            header=None;active=False
+        for row in text.splitlines():
+            line=clean(row)
+            if re.fullmatch(r'(?:\d+\.\s*)?OVERALL RATINGS',line,re.I):
+                active=True;header=None;header_page=page
+                continue
+            if re.match(r'^\d+\.\s+[A-Z]',line):
+                active=False;header=None
+            if not active:continue
+            match=re.search(r'\bPrevious(?: Rating)?\b',row,re.I)
+            current=re.search(r'\bCurrent(?: Rating)?\b',row,re.I)
+            if match and current and match.start()<current.start() and current.start()-match.start()>=12 and clean(row[:match.start()]).casefold()=='name':
+                header=(match.start(),current.start());header_page=page
+                continue
+            if header is None:continue
+            previous,current=header
+            for field,label in LABELS.items():
+                if not re.match(r'^\s*'+re.escape(label)+r'\s+',row,re.I):continue
+                # Columns are left-aligned in the extracted layout, with a small
+                # alignment tolerance. Require a previous value or explicit dash.
+                before=clean(row[previous-5:current-5]);after=clean(row[current-5:])
+                allowed=RISK if field=='risk_rating' else PERFORMANCE
+                value=rating(after,allowed)
+                if value and (rating(before,allowed) or before in ('--','-','—','–')):
+                    yield {'field':field,'value':value,'page':page,'quote':row.strip()}
+
+def continued_closing(layout_pages,parse_date):
+    active=False;section_page=None;header=None
+    for page,text in enumerate(layout_pages,1):
+        if section_page is not None and page>section_page+1:active=False;header=None
+        for row in text.splitlines():
+            line=clean(row)
+            if re.fullmatch(r'(?:\d+\.\s*)?KEY DATES',line,re.I):
+                active=True;section_page=page;header=None;continue
+            if re.match(r'^\d+\.\s+[A-Z]',line):active=False;header=None
+            if not active:continue
+            p=re.search(r'\bPlanned\b',row,re.I);a=re.search(r'\bActual\b',row,re.I)
+            if re.search(r'Key Events',row,re.I) and p and a and a.start()-p.start()>=12:
+                header=(p.start(),a.start());continue
+            if header is None or not re.match(r'^\s*Operation Closing/Cancellation\b',row,re.I):continue
+            lo,hi=header
+            matches=[m for m in DATE_TOKEN.finditer(row) if lo-5<=m.start()<hi-5]
+            if len(matches)!=1:continue
+            try:value=parse_date(matches[0].group())
+            except ValueError:continue
+            yield {'field':'closing_date','value':value,'page':page,'quote':row.strip()}
