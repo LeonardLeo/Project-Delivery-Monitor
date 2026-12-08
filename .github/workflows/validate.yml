@@ -1,4 +1,4 @@
-name: Project delivery foundation validation
+name: Project delivery validation
 on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
@@ -28,8 +28,58 @@ jobs:
         with:
           python-version: '3.11'
       - run: pip install -r requirements.txt
-      - run: python -m monitor.acquire
+      - run: python -m monitor.acquire --max-reports 20
+      - name: Inventory report variants and layout coverage
+        run: python -m monitor.corpus
+      - name: Reconcile extracted source evidence
+        run: PYTHONPATH=. python tests/pilot_audit.py
+      - name: Extract delivery tables and analyse milestone history
+        run: python -m monitor.delivery
+      - name: Verify delivery table source evidence
+        run: PYTHONPATH=. python tests/delivery_audit.py
+      - name: Compare longitudinal indicators and financial records
+        run: python -m monitor.longitudinal
+      - name: Independently reconcile longitudinal output
+        run: PYTHONPATH=. python tests/longitudinal_audit.py
+      - name: Compare bounded implementation narratives
+        run: python -m monitor.narrative
+      - name: Verify narrative source boundaries
+        run: PYTHONPATH=. python tests/narrative_audit.py
+      - name: Install pinned BuildML retrieval
+        run: pip install -r requirements-ml.txt
+      - name: Evaluate source-page retrieval
+        env:
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+        run: python -m monitor.retrieval
+      - name: Evaluate retrieval across available project reports
+        env:
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+        run: PYTHONPATH=. python tests/project_retrieval_audit.py
+      - name: Verify concurrent queries and journal recovery
+        env:
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+        run: PYTHONPATH=. python tests/workspace_reliability.py
       - run: python -m monitor.demo --real --db delivery.sqlite --out artifacts/source-workspace.html
+      - name: Install source-search browser tools
+        run: |
+          pip install playwright
+          playwright install --with-deps chromium
+      - name: Verify live comparison and shared navigation
+        run: PYTHONPATH=. python tests/live_comparison_browser.py
+      - name: Verify real-data source-search interactions
+        env:
+          OMP_NUM_THREADS: '1'
+          OPENBLAS_NUM_THREADS: '1'
+        run: PYTHONPATH=. python tests/search_browser.py
+      - name: Verify real-data delivery analysis interactions
+        run: PYTHONPATH=. python tests/delivery_browser.py
+      - name: Verify persistent analyst review interactions
+        run: PYTHONPATH=. python tests/review_browser.py
+      - name: Verify narrative comparison interactions
+        run: PYTHONPATH=. python tests/narrative_browser.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -37,3 +87,77 @@ jobs:
           path: |
             raw/audit.json
             artifacts/source-workspace.html
+            artifacts/pilot-validation.json
+            artifacts/corpus-audit.json
+            artifacts/layout-diagnostics.json
+            artifacts/retrieval-evaluation.json
+            artifacts/project-retrieval.json
+            artifacts/reliability.json
+            artifacts/delivery-analysis.json
+            artifacts/delivery-validation.json
+            artifacts/longitudinal.json
+            artifacts/longitudinal-validation.json
+            artifacts/narrative.json
+            artifacts/narrative-validation.json
+            artifacts/narrative-screenshots/
+            artifacts/comparison-screenshots/
+            artifacts/review-screenshots/
+            artifacts/delivery-screenshots/
+            artifacts/search-screenshots/
+
+  publish-screenshots:
+    # Publish only after both jobs pass, on the designated development branch.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/development/report-ingestion'
+    needs: [test, pilot]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: source-pilot-evidence
+          path: validated
+      - name: Publish verified application images
+        env:
+          VERIFIED_SHA: ${{ github.sha }}
+          VALIDATION_RUN: ${{ github.run_id }}
+        run: |
+          set -eu
+          git fetch origin development/report-ingestion
+          test "$(git rev-parse origin/development/report-ingestion)" = "$VERIFIED_SHA" || { echo 'Branch advanced; skip stale publication'; exit 0; }
+          mkdir -p docs/screenshots
+          python - <<'PY'
+          import hashlib,json,os,shutil
+          from pathlib import Path
+          src=Path('validated/artifacts')
+          dst=Path('docs/screenshots')
+          images={
+              'report-comparison.png':'comparison-screenshots/desktop.png',
+              'portfolio-schedule.png':'delivery-screenshots/desktop-milestones.png',
+              'loan-reporting.png':'delivery-screenshots/desktop-loans.png',
+              'results-indicators.png':'delivery-screenshots/desktop-indicators.png',
+              'review-register.png':'review-screenshots/desktop.png',
+              'narrative-comparison.png':'narrative-screenshots/desktop.png',
+              'source-search.png':'search-screenshots/desktop.png',
+              'mobile-narrative.png':'narrative-screenshots/mobile.png',
+          }
+          manifest={'validated_commit':os.environ['VERIFIED_SHA'],'workflow_run':os.environ['VALIDATION_RUN'],'images':[]}
+          for name,path in images.items():
+              raw=(src/path).read_bytes()
+              assert raw.startswith(b'\x89PNG\r\n\x1a\n')
+              (dst/name).write_bytes(raw)
+              manifest['images'].append({'file':name,'artifact_path':'artifacts/'+path,'sha256':hashlib.sha256(raw).hexdigest()})
+          (dst/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
+          (dst/'README.md').write_text('# Application screenshots\n\nThese images are captured from the live reference corpus by the browser validation workflow. The review register contains a test decision note, not an independent analyst judgement.\n\n[Validation run](https://github.com/LeonardLeo/Project-Delivery-Monitor/actions/runs/'+os.environ['VALIDATION_RUN']+') · [Image fingerprints](manifest.json) · [Mobile narrative](mobile-narrative.png)\n')
+          PY
+          git rm -f --ignore-unmatch demo/index.html 'demo/*.png'
+          git add docs/screenshots
+          python tests/repository_audit.py
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git diff --cached --quiet && exit 0
+          git commit -m 'Publish screenshots from validated reference corpus'
+          git push origin HEAD:development/report-ingestion

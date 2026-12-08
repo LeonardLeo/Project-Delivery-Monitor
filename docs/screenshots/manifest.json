@@ -1,0 +1,46 @@
+{
+  "validated_commit": "791fe6e885a4148040c9c457b67fb804bbf73e88",
+  "workflow_run": "48074065488",
+  "images": [
+    {
+      "file": "report-comparison.png",
+      "artifact_path": "artifacts/comparison-screenshots/desktop.png",
+      "sha256": "621e72538a16c1811612254a4ed18e4e0544679ae3c5d9d6bc6826dbb001139b"
+    },
+    {
+      "file": "portfolio-schedule.png",
+      "artifact_path": "artifacts/delivery-screenshots/desktop-milestones.png",
+      "sha256": "a810d1fbb5f8cc666c879d04fdd5f8eb565b938db66a178fc43ec9c613037c86"
+    },
+    {
+      "file": "loan-reporting.png",
+      "artifact_path": "artifacts/delivery-screenshots/desktop-loans.png",
+      "sha256": "d0b78a3d1ca0ea7addcb8e934305c3ca6a7061d2a0e6f26e1b5e2db1e0b19b89"
+    },
+    {
+      "file": "results-indicators.png",
+      "artifact_path": "artifacts/delivery-screenshots/desktop-indicators.png",
+      "sha256": "b8c7904ef0d8281c15dfc93aa19dfdda03bfa8f7426bd9578c1ca6eda4ace0d2"
+    },
+    {
+      "file": "review-register.png",
+      "artifact_path": "artifacts/review-screenshots/desktop.png",
+      "sha256": "5bb2498c26a6c509a3a2bab3cc20aaa9bcffe7dc5bdb263aada2b2cafc294fcd"
+    },
+    {
+      "file": "narrative-comparison.png",
+      "artifact_path": "artifacts/narrative-screenshots/desktop.png",
+      "sha256": "2e2eabd9be4e783c9614b2c8019d893a3f48776aa2edaf7bd860d9d40d269081"
+    },
+    {
+      "file": "source-search.png",
+      "artifact_path": "artifacts/search-screenshots/desktop.png",
+      "sha256": "8bc7492d38754d21d319d009b9b46a4de0bc4a904bc1104df8267909bf4e442b"
+    },
+    {
+      "file": "mobile-narrative.png",
+      "artifact_path": "artifacts/narrative-screenshots/mobile.png",
+      "sha256": "6519c0a880f8ac4b8d7ba48738b6b5d109848cc09a0b09975ae6b93e01b3897a"
+    }
+  ]
+}
