@@ -12,20 +12,33 @@ HEADER=re.compile(r'^(?:The World Bank(?: Implementation Status & Results Report
 
 def clean(text):return ' '.join(text.split())
 def extract(pages):
-    # Conservative: one explicit start and stop, within a single source page.
-    # Cross-page narratives remain unsupported rather than absorbing page headers.
-    sections=[]
-    for page,text in enumerate(pages,1):
-        lines=text.splitlines()
-        for start,line in enumerate(lines):
-            if not START.fullmatch(clean(line)):continue
-            end=next((i for i in range(start+1,len(lines)) if STOP.match(clean(lines[i]))),None)
-            if end is None:continue
-            rows=[r.strip() for r in lines[start+1:end] if r.strip() and not HEADER.fullmatch(clean(r))]
-            if rows and len(clean(' '.join(rows)))>=40:
-                sections.append({'page':page,'heading':line.strip(),'boundary':lines[end].strip(),'lines':rows,'text':clean(' '.join(rows))})
-    if len(sections)!=1:return {'status':'ambiguous' if sections else 'unsupported','sections':sections}
-    return {'status':'resolved','sections':sections}
+    # An exact heading and explicit closing boundary are mandatory. Accept
+    # at most two page breaks, never skip blank pages or unknown numbered sections.
+    all_lines=[text.splitlines() for text in pages]
+    starts=[(p,i) for p,lines in enumerate(all_lines) for i,line in enumerate(lines) if START.fullmatch(clean(line))]
+    if len(starts)!=1:return {'status':'ambiguous' if starts else 'unsupported','sections':[]}
+    start_page,start=starts[0];heading=all_lines[start_page][start].strip()
+    fragments=[];boundary=None;boundary_page=None
+    for p in range(start_page,min(len(all_lines),start_page+3)):
+        lines=all_lines[p]
+        if p>start_page and not any(clean(x) and not HEADER.fullmatch(clean(x)) for x in lines):
+            return {'status':'unsupported','sections':[]}
+        rows=[]
+        for raw in lines[start+1 if p==start_page else 0:]:
+            line=clean(raw)
+            if not line or HEADER.fullmatch(line):continue
+            if STOP.match(line):
+                boundary=raw.strip();boundary_page=p+1;break
+            if re.match(r'^\d+(?:\.\d+)*\.\s+[A-Z]',line) or START.fullmatch(line):
+                return {'status':'unsupported','sections':[]}
+            rows.append(raw.strip())
+        if rows:fragments.append({'page':p+1,'lines':rows})
+        if boundary is not None:break
+    rows=[line for fragment in fragments for line in fragment['lines']]
+    text=clean(' '.join(rows))
+    if boundary is None or len(text)<40:return {'status':'unsupported','sections':[]}
+    return {'status':'resolved','sections':[{'page':start_page+1,'boundary_page':boundary_page,
+        'heading':heading,'boundary':boundary,'lines':rows,'fragments':fragments,'text':text}]}
 
 def sentences(text):
     # Punctuation boundaries only; these are text segments, not semantic claims.
@@ -63,7 +76,7 @@ def run(db,cutoff,project=None):
         for a,b in zip(sorted(groups),sorted(groups)[1:]):
             comparisons.append({'earlier_date':a,'later_date':b,'earlier_sources':groups[a],'later_sources':groups[b],**compare(consensus(a),consensus(b))})
         results.append({'project':p['id'],'reports':reports,'comparisons':comparisons})
-    return {'cutoff':cutoff,'projects':results,'limitations':'Single-page explicitly bounded English implementation-status sections only. Differences are literal wording edits, not inferred events, omissions, sentiment or project performance.'}
+    return {'cutoff':cutoff,'projects':results,'limitations':'Explicitly bounded English implementation-status sections spanning up to three contiguous pages. Differences are literal wording edits, not inferred events, omissions, sentiment or project performance.'}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument('--db',default='delivery.sqlite');p.add_argument('--cutoff',default='2026-12-08');p.add_argument('--output',default='artifacts/narrative.json');a=p.parse_args()
