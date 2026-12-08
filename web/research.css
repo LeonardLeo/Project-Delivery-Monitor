@@ -268,3 +268,21 @@ a,.quote a,.inspector a,.sources a,.result a,.result summary,footer a{color:#8a3
 
 .research-view-workspace .timeline{position:relative}
 @media(max-width:650px){.research-view-workspace .event{flex-basis:112px;min-width:112px}.research-view-workspace .event b{font-size:12px}.research-view-workspace .event span{font-size:10px}}
+
+.schedule-switch{display:none}
+@media(max-width:650px){
+ .schedule-switch:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:8px 0}
+ .schedule-switch button{background:var(--white);border:1px solid var(--line);color:var(--ink);font-size:11px;padding:8px 4px;min-height:38px}
+ .schedule-switch button[aria-pressed=true]{background:var(--rail);color:#fff;border-color:var(--rail)}
+ #delivery-body[data-view=milestones][data-schedule-mode=chart] #delivery-records{display:none}
+ #delivery-body[data-view=milestones][data-schedule-mode=records] #detail-viz{display:none}
+ .research-view-delivery .schedule-plot svg{max-height:none}
+ .research-view-delivery .schedule-tick{font-size:16px}
+ .research-view-delivery .schedule-axis{font-size:15px}
+ .research-view-delivery .tabs{gap:2px}
+ .research-view-delivery .tabs button{font-size:11px;padding:8px 5px;min-height:38px}
+ .research-view-delivery .top .muted{font-size:13px;line-height:1.4}
+ .research-view-delivery .panel{margin-bottom:12px}
+ .research-view-delivery .detail-viz{margin:8px 0}
+ .research-view-delivery #method{padding:4px 0}
+}

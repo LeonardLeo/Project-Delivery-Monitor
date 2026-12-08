@@ -107,7 +107,7 @@ jobs:
 
   publish-screenshots:
     # Publish only after both jobs pass, on the designated development branch.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/development/report-ingestion'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/design/research-workspace'
     needs: [test, pilot]
     runs-on: ubuntu-latest
     permissions:
@@ -126,8 +126,8 @@ jobs:
           VALIDATION_RUN: ${{ github.run_id }}
         run: |
           set -eu
-          git fetch origin development/report-ingestion
-          test "$(git rev-parse origin/development/report-ingestion)" = "$VERIFIED_SHA" || { echo 'Branch advanced; skip stale publication'; exit 0; }
+          git fetch origin design/research-workspace
+          test "$(git rev-parse origin/design/research-workspace)" = "$VERIFIED_SHA" || { echo 'Branch advanced; skip stale publication'; exit 0; }
           mkdir -p docs/screenshots
           python - <<'PY'
           import hashlib,json,os,shutil
@@ -143,6 +143,7 @@ jobs:
               'narrative-comparison.png':'narrative-screenshots/desktop.png',
               'source-search.png':'search-screenshots/desktop.png',
               'mobile-narrative.png':'narrative-screenshots/mobile.png',
+              'mobile-schedule.png':'delivery-screenshots/mobile-milestones.png',
           }
           manifest={'validated_commit':os.environ['VERIFIED_SHA'],'workflow_run':os.environ['VALIDATION_RUN'],'images':[]}
           for name,path in images.items():
@@ -151,7 +152,7 @@ jobs:
               (dst/name).write_bytes(raw)
               manifest['images'].append({'file':name,'artifact_path':'artifacts/'+path,'sha256':hashlib.sha256(raw).hexdigest()})
           (dst/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
-          (dst/'README.md').write_text('# Application screenshots\n\nThese images are captured from the live reference corpus by the browser validation workflow. The review register contains a test decision note, not an independent analyst judgement.\n\n[Validation run](https://github.com/LeonardLeo/Project-Delivery-Monitor/actions/runs/'+os.environ['VALIDATION_RUN']+') · [Image fingerprints](manifest.json) · [Mobile narrative](mobile-narrative.png)\n')
+          (dst/'README.md').write_text('# Application screenshots\n\nThese images are captured from the live reference corpus by the browser validation workflow. The review register contains a test decision note, not an independent analyst judgement.\n\n[Validation run](https://github.com/LeonardLeo/Project-Delivery-Monitor/actions/runs/'+os.environ['VALIDATION_RUN']+') · [Image fingerprints](manifest.json) · [Mobile narrative](mobile-narrative.png) · [Mobile schedule](mobile-schedule.png)\n')
           PY
           git rm -f --ignore-unmatch demo/index.html 'demo/*.png'
           git add docs/screenshots
@@ -160,4 +161,4 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git diff --cached --quiet && exit 0
           git commit -m 'Publish screenshots from validated reference corpus'
-          git push origin HEAD:development/report-ingestion
+          git push origin HEAD:design/research-workspace
