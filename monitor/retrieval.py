@@ -22,7 +22,8 @@ def pages(db,project,cutoff,report_id=None):
 
 class Search:
     def __init__(self,docs):
-        from buildml.rag import corpus_from_documents,build_index
+        from buildml.rag.corpus import corpus_from_documents
+        from buildml.rag.index import build_index
         from sklearn.feature_extraction.text import TfidfVectorizer
         self.docs={d['doc_id']:d for d in docs}
         if not docs:raise ValueError('No available source pages')
@@ -40,7 +41,7 @@ class Search:
             scores=(self.matrix@self.vectorizer.transform([query]).T).toarray().ravel()
             ranked=sorted(zip(self.chunks,scores),key=lambda x:(-x[1],x[0].chunk_id))
         else:
-            from buildml.rag import retrieve
+            from buildml.rag.retrieve import retrieve
             result=retrieve(self.index,query,k=min(len(self.chunks),max(50,k*10)),mode=method,rerank=False)
             if result.mode!=method:raise ValueError('Unexpected retrieval mode')
             ranked=[(self.lookup[h.chunk_id],h.score) for h in result.hits]
